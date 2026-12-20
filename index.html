@@ -31,6 +31,11 @@
   var APP_URL = 'https://script.google.com/macros/s/AKfycbxm4zewZJp-m6kndFzpVxV4IzvVYzWk7F3izby9hlHSH2svECR0ESdp4uOtgK7XcIvBeA/exec';
   function start() {
     if (!navigator.onLine) { document.getElementById('off').style.display = 'flex'; document.getElementById('splash').classList.add('hide'); return; }
+    // Safari (آيفون والماك) يمنع تشغيل Apps Script داخل إطار ويعطي خطأ 401، فنفتح المنظومة مباشرة.
+    var ua = navigator.userAgent;
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isSafari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(ua);
+    if (isIOS || isSafari || /[?&]direct=1/.test(location.search)) { setTimeout(function () { location.replace(APP_URL); }, 300); return; }
     var f = document.createElement('iframe');
     f.id = 'app'; f.src = APP_URL; f.allow = 'camera; clipboard-write; web-share';
     f.onload = function () { setTimeout(function () { document.getElementById('splash').classList.add('hide'); }, 400); };
