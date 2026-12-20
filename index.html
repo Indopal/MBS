@@ -21,10 +21,21 @@
   #splash.hide{opacity:0;pointer-events:none}
   #off{display:none;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#0b1020;color:#e5e7eb;font-family:system-ui,Tahoma,sans-serif;text-align:center;padding:24px}
   #off button{background:#be185d;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:16px}
+  #inst{display:none;position:fixed;inset:0;overflow:auto;background:#be185d;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;text-align:center;padding:40px 22px calc(30px + env(safe-area-inset-bottom))}
+  #inst img{width:110px;height:110px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  #inst h1{font-size:24px;margin:16px 0 4px}#inst p{opacity:.9;margin:0 0 18px}
+  #inst .card{background:rgba(255,255,255,.12);border-radius:16px;padding:16px;text-align:right;line-height:1.9;max-width:420px;margin:0 auto 18px;font-size:16px}
+  #inst .btn{display:block;width:100%;max-width:420px;margin:10px auto;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:bold;cursor:pointer}
+  #inst .pri{background:#fff;color:#be185d}#inst .sec{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
 <div id="splash"><img src="icons/icon-192.png" alt=""><b>منظومة MBS</b><small>PT. Indo Pal Exchange</small></div>
+<div id="inst"><img src="icons/icon-192.png" alt=""><h1>تطبيق منظومة MBS</h1><p>PT. Indo Pal Exchange</p>
+<div class="card" id="instIOS" style="display:none"><b>للتثبيت على الآيفون:</b><br>1. اضغط زر المشاركة <b>⬆️</b> أسفل الشاشة في Safari.<br>2. اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3. اضغط <b>«إضافة»</b>، ثم افتح التطبيق من أيقونة MBS.</div>
+<div class="card" id="instAnd" style="display:none"><b>للتثبيت على الجوال:</b><br>اضغط زر «تثبيت التطبيق» بالأسفل.<br>إذا لم يظهر الزر: من قائمة Chrome <b>⋮</b> اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>
+<button class="btn pri" id="instBtn" style="display:none">تثبيت التطبيق</button>
+<button class="btn sec" id="openBtn">فتح المنظومة بدون تثبيت</button></div>
 <div id="off"><b>لا يوجد اتصال بالإنترنت</b><span>تأكد من الاتصال ثم أعد المحاولة.</span><button onclick="location.reload()">إعادة المحاولة</button></div>
 <script>
   // رابط المنظومة (نشر Apps Script). غيّره هنا فقط عند الانتقال من نسخة التجربة إلى المنظومة الحقيقية.
@@ -44,7 +55,21 @@
   }
   window.addEventListener('online', function () { if (!document.getElementById('app')) location.reload(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  start();
+  // خارج التطبيق المثبّت (في المتصفح): اعرض صفحة التثبيت أولًا.
+  var standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+  var mobile = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; document.getElementById('instBtn').style.display = 'block'; });
+  document.getElementById('instBtn').onclick = function () { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; this.style.display = 'none'; } };
+  document.getElementById('openBtn').onclick = function () { document.getElementById('inst').style.display = 'none'; document.getElementById('splash').classList.remove('hide'); start(); };
+  if (!standalone && mobile && !/[?&]direct=1/.test(location.search)) {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    document.getElementById(ios ? 'instIOS' : 'instAnd').style.display = 'block';
+    document.getElementById('splash').classList.add('hide');
+    document.getElementById('inst').style.display = 'block';
+  } else {
+    start();
+  }
 </script>
 </body>
 </html>
