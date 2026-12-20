@@ -8,68 +8,106 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MBS">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}
-  #app{position:fixed;top:env(safe-area-inset-top);left:0;right:0;bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0;display:block;background:#0b1020}
-  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#be185d;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;transition:opacity .35s}
-  #splash img{width:96px;height:96px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-  #splash b{font-size:20px}#splash small{opacity:.85}
-  #splash.hide{opacity:0;pointer-events:none}
-  #off{display:none;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#0b1020;color:#e5e7eb;font-family:system-ui,Tahoma,sans-serif;text-align:center;padding:24px}
-  #off button{background:#be185d;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:16px}
-  #inst{display:none;position:fixed;inset:0;overflow:auto;background:#be185d;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;text-align:center;padding:40px 22px calc(30px + env(safe-area-inset-bottom))}
-  #inst img{width:110px;height:110px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-  #inst h1{font-size:24px;margin:16px 0 4px}#inst p{opacity:.9;margin:0 0 18px}
-  #inst .card{background:rgba(255,255,255,.12);border-radius:16px;padding:16px;text-align:right;line-height:1.9;max-width:420px;margin:0 auto 18px;font-size:16px}
-  #inst .btn{display:block;width:100%;max-width:420px;margin:10px auto;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:bold;cursor:pointer}
-  #inst .pri{background:#fff;color:#be185d}#inst .sec{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6)}
+html,body{margin:0;min-height:100%;background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#0f172a}
+.box{max-width:380px;margin:calc(60px + env(safe-area-inset-top)) auto 30px;background:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 10px 30px -12px rgba(16,24,40,.2);text-align:center}
+.box img{width:84px;height:84px}
+h1{font-size:22px;margin:10px 0 2px}.co{color:#64748b;font-size:13px;margin:0 0 18px}
+label{display:block;text-align:right;font-weight:700;font-size:14px;margin:12px 0 6px}
+input{width:100%;box-sizing:border-box;border:1px solid #e5e7eb;border-radius:12px;padding:13px;font-size:16px;background:#f8fafc}
+button{width:100%;margin-top:16px;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;background:#be185d;color:#fff;cursor:pointer}
+button.sec{background:#f1f5f9;color:#0f172a;margin-top:8px}
+button:disabled{opacity:.6}
+#msg{min-height:20px;color:#b91c1c;font-size:14px;margin-top:12px}
+.hint{color:#64748b;font-size:13px;margin-top:12px;line-height:1.7}
+#load{display:none;position:fixed;inset:0;background:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#load img{width:96px;height:96px}#load span{color:#64748b}
 </style>
 </head>
 <body>
-<div id="splash"><img src="icons/icon-192.png" alt=""><b>منظومة MBS</b><small>PT. Indo Pal Exchange</small></div>
-<div id="inst"><img src="icons/icon-192.png" alt=""><h1>تطبيق منظومة MBS</h1><p>PT. Indo Pal Exchange</p>
-<div class="card" id="instIOS" style="display:none"><b>للتثبيت على الآيفون:</b><br>1. اضغط زر المشاركة <b>⬆️</b> أسفل الشاشة في Safari.<br>2. اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>3. اضغط <b>«إضافة»</b>، ثم افتح التطبيق من أيقونة MBS.</div>
-<div class="card" id="instAnd" style="display:none"><b>للتثبيت على الجوال:</b><br>اضغط زر «تثبيت التطبيق» بالأسفل.<br>إذا لم يظهر الزر: من قائمة Chrome <b>⋮</b> اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</div>
-<button class="btn pri" id="instBtn" style="display:none">تثبيت التطبيق</button>
-<button class="btn sec" id="openBtn">فتح المنظومة بدون تثبيت</button></div>
-<div id="off"><b>لا يوجد اتصال بالإنترنت</b><span>تأكد من الاتصال ثم أعد المحاولة.</span><button onclick="location.reload()">إعادة المحاولة</button></div>
+<div id="load"><img src="icons/logo.png" alt=""><span id="loadTxt">جاري تحميل المنظومة...</span></div>
+<div class="box" id="box">
+  <img src="icons/logo.png" alt="">
+  <h1>منظومة MBS</h1><p class="co">PT. Indo Pal Exchange</p>
+  <div id="fLogin">
+    <label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="username">
+    <label>الرقم السري</label><input id="pin" type="password" dir="ltr" autocomplete="current-password">
+    <button id="bIn">دخول</button>
+    <p class="hint">أول مرة؟ اكتب بريدك واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
+  </div>
+  <div id="fSetup" style="display:none">
+    <p class="hint">أول دخول لك: اختر رقمك السري (6 خانات على الأقل). احفظه جيدًا.</p>
+    <label>الرقم السري الجديد</label><input id="p1" type="password" dir="ltr" autocomplete="new-password">
+    <label>أعد كتابة الرقم السري</label><input id="p2" type="password" dir="ltr" autocomplete="new-password">
+    <button id="bSet">حفظ والدخول</button><button class="sec" id="bBack">رجوع</button>
+  </div>
+  <div id="msg"></div>
+</div>
 <script>
-  // رابط المنظومة (نشر Apps Script). غيّره هنا فقط عند الانتقال من نسخة التجربة إلى المنظومة الحقيقية.
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbzHgOnFcV0HsfE6CJVEgcvKhDsM1LFutCbZ9pynSJIngkHn7rHRuh7e92XJg-i7Lc-Emg/exec';
-  function start() {
-    if (!navigator.onLine) { document.getElementById('off').style.display = 'flex'; document.getElementById('splash').classList.add('hide'); return; }
-    // Safari (آيفون والماك) يمنع تشغيل Apps Script داخل إطار ويعطي خطأ 401، فنفتح المنظومة مباشرة.
-    var ua = navigator.userAgent;
-    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var isSafari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(ua);
-    if (isIOS || isSafari || /[?&]direct=1/.test(location.search)) { setTimeout(function () { location.replace(APP_URL); }, 300); return; }
-    var f = document.createElement('iframe');
-    f.id = 'app'; f.src = APP_URL; f.allow = 'camera; clipboard-write; web-share';
-    f.onload = function () { setTimeout(function () { document.getElementById('splash').classList.add('hide'); }, 400); };
-    document.body.appendChild(f);
-    setTimeout(function () { document.getElementById('splash').classList.add('hide'); }, 12000);
+var MBS_API_URL = 'https://script.google.com/macros/s/AKfycbzHgOnFcV0HsfE6CJVEgcvKhDsM1LFutCbZ9pynSJIngkHn7rHRuh7e92XJg-i7Lc-Emg/exec';
+var APP_HEAD = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"MBS\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"icon\" type=\"image/png\" href=\"icons/icon-192.png\">\n<link rel=\"apple-touch-icon\" href=\"icons/apple-touch-icon.png\">\n<style>\n/* إضافات تطبيق الجوال */\n.hdr{padding-top:calc(10px + env(safe-area-inset-top))}\n#gate{margin-top:calc(40px + env(safe-area-inset-top))}\n#instBar{display:none;position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;background:#0f172a;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.3)}\n#instBar b{color:#fbcfe8}#instBar .x{float:left;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}\n#instBar .go{display:none;margin-top:8px;width:100%;background:#be185d;color:#fff;border:0;border-radius:10px;padding:10px;font-size:15px;font-weight:700}\n<\/style>\n", APP_TAIL = "<div id=\"instBar\"><button class=\"x\" onclick=\"instHide()\">✕<\/button><span id=\"instTxt\"><\/span><button class=\"go\" id=\"instGo\">تثبيت التطبيق<\/button><\/div>\n<script>\n/* تطبيق MBS: التثبيت والعمل بدون اتصال */\n(function () {\n  var standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;\n  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);\n  window.instHide = function () { document.getElementById('instBar').style.display = 'none'; localStorage.setItem('mbs_inst_hide', String(Date.now())); };\n  var hidden = Number(localStorage.getItem('mbs_inst_hide') || 0) > Date.now() - 3 * 86400000;\n  if (!standalone && !hidden && ios) {\n    document.getElementById('instTxt').innerHTML = '<b>ثبّت تطبيق MBS على الآيفون:<\/b><br>اضغط زر المشاركة ⬆️ في Safari، ثم «إضافة إلى الشاشة الرئيسية».';\n    document.getElementById('instBar').style.display = 'block';\n  }\n  var dp = null;\n  window.addEventListener('beforeinstallprompt', function (e) {\n    e.preventDefault(); dp = e; if (standalone || hidden) return;\n    document.getElementById('instTxt').innerHTML = '<b>ثبّت تطبيق MBS على جهازك<\/b> ليفتح من أيقونة على الشاشة الرئيسية.';\n    document.getElementById('instGo').style.display = 'block'; document.getElementById('instBar').style.display = 'block';\n  });\n  document.getElementById('instGo').onclick = function () { if (dp) { dp.prompt(); dp = null; } document.getElementById('instBar').style.display = 'none'; };\n  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');\n})();\n<\/script>\n", APP_SHIM = "\n/* تطبيق MBS: يستبدل google.script.run باتصال مباشر بباب الاتصال (doPost) في Apps Script.\n   الواجهة تعمل من داخل التطبيق نفسه، والبيانات فقط تأتي من الخادم. */\nvar MBS_API = MBS_API_URL;\n(function () {\n  function post(body) {\n    return fetch(MBS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })\n      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })\n      .then(function (t) { try { return JSON.parse(t); } catch (e) { throw new Error('رد غير متوقع من الخادم. تأكد من نشر آخر إصدار من الكود.'); } });\n  }\n  function bodyFor(name, a) {\n    if (name === 'api') return { fn: a[1], token: a[0], args: a[2] || [] };\n    if (name === 'authChangePin') return { fn: name, token: a[0], args: [a[1], a[2]] };\n    if (name === 'authLogout') return { fn: name, token: a[0], args: [a[1]] };\n    return { fn: name, args: a };\n  }\n  function runner(h) {\n    return new Proxy({}, { get: function (_, k) {\n      if (k === 'withSuccessHandler') return function (f) { return runner(Object.assign({}, h, { ok: f })); };\n      if (k === 'withFailureHandler') return function (f) { return runner(Object.assign({}, h, { fail: f })); };\n      if (k === 'withUserObject') return function (o) { return runner(Object.assign({}, h, { uo: o })); };\n      return function () {\n        var a = Array.prototype.slice.call(arguments);\n        post(bodyFor(k, a)).then(function (r) { if (h.ok) h.ok(r, h.uo); }, function (e) {\n          var m = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = 'لا يوجد اتصال بالإنترنت أو الخادم غير متاح';\n          if (h.fail) h.fail(new Error(m), h.uo);\n        });\n      };\n    } });\n  }\n  window.google = { script: { run: runner({}), host: { close: function () {} } } };\n})();\n\n";
+function $(i) { return document.getElementById(i); }
+function rpc(body) {
+  return fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (t) { try { return JSON.parse(t); } catch (e) { throw new Error('رد غير متوقع من الخادم. تأكد من نشر آخر إصدار من الكود.'); } });
+}
+function netMsg(e) { var m = (e && e.message) || String(e); return /Failed to fetch|NetworkError|Load failed/i.test(m) ? 'لا يوجد اتصال بالإنترنت أو الخادم غير متاح' : m; }
+function showLogin(m) { $('load').style.display = 'none'; $('box').style.display = 'block'; $('fLogin').style.display = 'block'; $('fSetup').style.display = 'none'; $('msg').textContent = m || ''; $('em').value = localStorage.getItem('mbs_email') || ''; }
+function loading(t) { $('box').style.display = 'none'; $('load').style.display = 'flex'; $('loadTxt').textContent = t || 'جاري تحميل المنظومة...'; }
+/* يعرض واجهة المنظومة داخل التطبيق: الواجهة تعمل هنا، والبيانات فقط من الخادم */
+function render(html) {
+  html = html.replace(/<meta name="viewport"[^>]*>/i, '');
+  html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ';\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
+  html = html.replace(/<\/body>/i, function (b) { return APP_TAIL + '\n' + b; });
+  document.open(); document.write(html); document.close();
+}
+function fetchUi(tok) { return rpc({ fn: 'appUi', token: tok }); }
+function afterToken(tok) {
+  localStorage.setItem('mbs_tok', tok); loading();
+  fetchUi(tok).then(function (r) {
+    if (r && r.success === false) { if (r.auth) { localStorage.removeItem('mbs_tok'); showLogin(r.message); } else showLogin(r.message); return; }
+    try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
+    render(r.data.html);
+  }, function (e) { showLogin(netMsg(e)); });
+}
+function login() {
+  var e = $('em').value.trim().toLowerCase(), p = $('pin').value;
+  if (!e) { $('msg').textContent = 'اكتب بريدك'; return; }
+  localStorage.setItem('mbs_email', e); $('bIn').disabled = true; $('msg').textContent = 'جاري الدخول...';
+  rpc({ fn: 'authLogin', args: [e, p] }).then(function (r) {
+    $('bIn').disabled = false;
+    if (r.needSetup) { $('fLogin').style.display = 'none'; $('fSetup').style.display = 'block'; $('msg').textContent = r.message || ''; return; }
+    if (r.success === false) { $('msg').textContent = r.message; return; }
+    $('pin').value = ''; afterToken(r.data.token);
+  }, function (err) { $('bIn').disabled = false; $('msg').textContent = netMsg(err); });
+}
+function setup() {
+  var e = $('em').value.trim().toLowerCase(), p = $('p1').value;
+  if (!p) { $('msg').textContent = 'اكتب الرقم السري'; return; }
+  if (p !== $('p2').value) { $('msg').textContent = 'الرقمان غير متطابقين'; return; }
+  rpc({ fn: 'authFirstSetup', args: [e, p] }).then(function (r) {
+    if (r.success === false) { $('msg').textContent = r.message; return; }
+    afterToken(r.data.token);
+  }, function (err) { $('msg').textContent = netMsg(err); });
+}
+$('bIn').onclick = login; $('pin').onkeydown = function (ev) { if (ev.key === 'Enter') login(); };
+$('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
+(function start() {
+  var tok = localStorage.getItem('mbs_tok'), ui = localStorage.getItem('mbs_ui');
+  if (!tok) { localStorage.removeItem('mbs_ui'); showLogin(''); return; }
+  if (ui) {
+    // فتح سريع من النسخة المحفوظة، وتحديثها في الخلفية للمرة القادمة
+    fetchUi(tok).then(function (r) { if (r && r.success && r.data.html) { try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
+    render(ui); return;
   }
-  window.addEventListener('online', function () { if (!document.getElementById('app')) location.reload(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  // خارج التطبيق المثبّت (في المتصفح): اعرض صفحة التثبيت أولًا.
-  var standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
-  var mobile = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; document.getElementById('instBtn').style.display = 'block'; });
-  document.getElementById('instBtn').onclick = function () { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; this.style.display = 'none'; } };
-  document.getElementById('openBtn').onclick = function () { document.getElementById('inst').style.display = 'none'; document.getElementById('splash').classList.remove('hide'); start(); };
-  if (!standalone && mobile && !/[?&]direct=1/.test(location.search)) {
-    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    document.getElementById(ios ? 'instIOS' : 'instAnd').style.display = 'block';
-    document.getElementById('splash').classList.add('hide');
-    document.getElementById('inst').style.display = 'block';
-  } else {
-    start();
-  }
+  afterToken(tok);
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
