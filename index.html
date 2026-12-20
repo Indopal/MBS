@@ -28,7 +28,7 @@
 <div id="off"><b>لا يوجد اتصال بالإنترنت</b><span>تأكد من الاتصال ثم أعد المحاولة.</span><button onclick="location.reload()">إعادة المحاولة</button></div>
 <script>
   // رابط المنظومة (نشر Apps Script). غيّره هنا فقط عند الانتقال من نسخة التجربة إلى المنظومة الحقيقية.
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbxm4zewZJp-m6kndFzpVxV4IzvVYzWk7F3izby9hlHSH2svECR0ESdp4uOtgK7XcIvBeA/exec';
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbzHgOnFcV0HsfE6CJVEgcvKhDsM1LFutCbZ9pynSJIngkHn7rHRuh7e92XJg-i7Lc-Emg/exec';
   function start() {
     if (!navigator.onLine) { document.getElementById('off').style.display = 'flex'; document.getElementById('splash').classList.add('hide'); return; }
     // Safari (آيفون والماك) يمنع تشغيل Apps Script داخل إطار ويعطي خطأ 401، فنفتح المنظومة مباشرة.
