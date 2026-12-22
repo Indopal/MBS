@@ -63,11 +63,36 @@ function netMsg(e) { var m = (e && e.message) || String(e); return /Failed to fe
 function showLogin(m) { $('load').style.display = 'none'; $('box').style.display = 'block'; $('fLogin').style.display = 'block'; $('fSetup').style.display = 'none'; $('msg').textContent = m || ''; $('em').value = localStorage.getItem('mbs_email') || ''; }
 function loading(t) { $('box').style.display = 'none'; $('load').style.display = 'flex'; $('loadTxt').textContent = t || 'جاري تحميل المنظومة...'; }
 /* يعرض واجهة المنظومة داخل التطبيق: الواجهة تعمل هنا، والبيانات فقط من الخادم */
+function mbsHash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36) + '-' + s.length; }
+/* داخل المنظومة: يفحص كل 10 دقائق وعند الرجوع للتطبيق إن نُشر تحديث جديد، ويُظهر شريطًا للمستخدم */
+function updChecker() {
+  var last = 0, shown = false;
+  function check() {
+    var tok = localStorage.getItem('mbs_tok'); if (shown || !tok) return; last = Date.now();
+    fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'appUi', token: tok }) })
+      .then(function (r) { return r.json(); }).then(function (r) {
+        if (!r || !r.success || !r.data || !r.data.html || mbsHash(r.data.html) === MBS_UI_HASH) return;
+        try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
+        show();
+      }).catch(function () {});
+  }
+  function show() {
+    shown = true; var d = document.createElement('div'); d.id = 'updBar';
+    d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#0f172a;color:#fff;border-radius:14px;padding:12px 14px;font:15px system-ui,Tahoma,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;direction:rtl';
+    d.innerHTML = '<span style="flex:1;line-height:1.6"><b>تحديث جديد للمنظومة</b><br><small>احفظ ما تعمل عليه ثم اضغط «تحديث الآن»</small></span><button style="background:#be185d;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px">تحديث الآن</button>';
+    d.querySelector('button').onclick = function () { location.reload(); };
+    document.body.appendChild(d);
+  }
+  setInterval(function () { if (document.visibilityState === 'visible') check(); }, 10 * 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 2 * 60000) check(); });
+  setTimeout(check, 20000);
+}
 function render(html) {
   // لا نستبدل الصفحة وهي ما زالت تُقرأ، وإلا أُضيفت المنظومة تحت شاشة الدخول بدل أن تحلّ محلها
   if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(function () { render(html); }, 0); }); return; }
+  var uiHash = mbsHash(html);
   html = html.replace(/<meta name="viewport"[^>]*>/i, '');
-  html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ', MBS_NS = ' + JSON.stringify(MBS_NS) + ';\n(function () { if (window.__mbsNs) return; window.__mbsNs = 1; var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem; P.getItem = function (k) { return g.call(this, MBS_NS + k); }; P.setItem = function (k, v) { return st.call(this, MBS_NS + k, v); }; P.removeItem = function (k) { return rm.call(this, MBS_NS + k); }; })();\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
+  html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ', MBS_NS = ' + JSON.stringify(MBS_NS) + ', MBS_UI_HASH = ' + JSON.stringify(uiHash) + ';\n' + mbsHash.toString() + '\n(' + updChecker.toString() + ')();\n(function () { if (window.__mbsNs) return; window.__mbsNs = 1; var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem; P.getItem = function (k) { return g.call(this, MBS_NS + k); }; P.setItem = function (k, v) { return st.call(this, MBS_NS + k, v); }; P.removeItem = function (k) { return rm.call(this, MBS_NS + k); }; })();\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
   html = html.replace(/<\/body>/i, function (b) { return APP_TAIL + '\n' + b; });
   document.open(); document.write(html); document.close();
 }
