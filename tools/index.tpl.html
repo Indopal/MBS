@@ -67,14 +67,27 @@ function mbsHash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.cha
 /* داخل المنظومة: يفحص كل 10 دقائق وعند الرجوع للتطبيق إن نُشر تحديث جديد، ويُظهر شريطًا للمستخدم */
 function updChecker() {
   var last = 0, shown = false;
+  function post(tok) { return fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'appUi', token: tok }) }).then(function (r) { return r.json(); }); }
   function check() {
     var tok = localStorage.getItem('mbs_tok'); if (shown || !tok) return; last = Date.now();
-    fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'appUi', token: tok }) })
-      .then(function (r) { return r.json(); }).then(function (r) {
-        if (!r || !r.success || !r.data || !r.data.html || mbsHash(r.data.html) === MBS_UI_HASH) return;
-        try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
-        show();
-      }).catch(function () {});
+    post(tok).then(function (r) {
+      if (!r || !r.success || !r.data || !r.data.html || mbsHash(r.data.html) === MBS_UI_HASH) return;
+      try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
+      show();
+    }).catch(function () {});
+  }
+  /* زر التحديث اليدوي: يجلب أحدث نسخة من الخادم ثم يعيد التحميل */
+  function refresh(btn) {
+    var tok = localStorage.getItem('mbs_tok'); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-rotate-right fa-spin"></i>'; }
+    var go = function () { location.reload(); };
+    if (!tok) return go();
+    post(tok).then(function (r) { if (r && r.success && r.data && r.data.html) { try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {} } go(); }, go);
+  }
+  function addBtn() {
+    var hdr = document.querySelector('.hdr'); if (!hdr || document.getElementById('updBtn')) return;
+    var b = document.createElement('button'); b.className = 'iconbtn'; b.id = 'updBtn'; b.title = 'تحديث المنظومة'; b.style.flex = 'none';
+    b.innerHTML = '<i class="fa-solid fa-rotate-right"></i>'; b.onclick = function () { refresh(b); };
+    var ref = document.getElementById('bellBtn') || document.getElementById('thBtn'); if (ref && ref.parentNode === hdr) hdr.insertBefore(b, ref); else hdr.appendChild(b);
   }
   function show() {
     shown = true; var d = document.createElement('div'); d.id = 'updBar';
@@ -83,9 +96,11 @@ function updChecker() {
     d.querySelector('button').onclick = function () { location.reload(); };
     document.body.appendChild(d);
   }
-  setInterval(function () { if (document.visibilityState === 'visible') check(); }, 10 * 60000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 2 * 60000) check(); });
-  setTimeout(check, 20000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBtn); else addBtn();
+  setInterval(function () { if (document.visibilityState === 'visible') check(); }, 2 * 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 30000) check(); });
+  window.addEventListener('focus', function () { if (Date.now() - last > 30000) check(); });
+  setTimeout(check, 3000);
 }
 function render(html) {
   // لا نستبدل الصفحة وهي ما زالت تُقرأ، وإلا أُضيفت المنظومة تحت شاشة الدخول بدل أن تحلّ محلها
