@@ -1,8 +1,37 @@
 // يخزّن ملفات التطبيق ليفتح بسرعة وبدون اتصال؛ البيانات تأتي دائمًا من الخادم.
 var C = 'mbs-real-v1', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== C; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== C && x.indexOf(C.replace(/v\d+$/, '')) === 0; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url); if (u.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(function (r) { var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); return r; }).catch(function () { return caches.match(e.request).then(function (m) { return m || caches.match('index.html'); }); }));
+});
+
+// إشعارات الهاتف: تصل نبضة فارغة، فيقرأ التطبيق النص من المنظومة مباشرة برمز هذا الجهاز. ويظهر إشعار عام إن تعذر الاتصال.
+var API = 'https://script.google.com/macros/s/AKfycbx79Ke_MygBkV-Hj83uPap9XtrPFMu-ZgGepX_8FMHfJn3Wp0qVv4w1ejth7t-0VIjJ/exec', NS = 'real:';
+function pushTok() {
+  return new Promise(function (ok) {
+    var r = indexedDB.open('mbs-push', 1); r.onupgradeneeded = function () { r.result.createObjectStore('k'); }; r.onerror = function () { ok(''); };
+    r.onsuccess = function () { var g = r.result.transaction('k').objectStore('k').get(NS); g.onsuccess = function () { r.result.close(); ok(g.result || ''); }; g.onerror = function () { r.result.close(); ok(''); }; };
+  });
+}
+function pushList() {
+  var late = new Promise(function (ok) { setTimeout(function () { ok([]); }, 15000); });
+  var get = pushTok().then(function (t) { return t ? fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'pushPeek', args: [t] }), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (r) { return (r && r.success && r.data && r.data.list) || []; }) : []; }).catch(function () { return []; });
+  return Promise.race([get, late]);
+}
+function mine() {
+  var s = self.registration.scope;
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) { return l.filter(function (c) { return c.url.indexOf(s) === 0 && c.url.indexOf(s + 'test/') !== 0; }); });
+}
+self.addEventListener('push', function (e) {
+  e.waitUntil(pushList().then(function (l) {
+    if (!l.length) l = [{ id: 'new', title: 'MBS', body: 'لديك إشعار جديد في المنظومة' }];
+    if (self.navigator.setAppBadge) self.navigator.setAppBadge(l.length).catch(function () {});
+    return Promise.all(l.map(function (x) { return self.registration.showNotification(x.title, { body: x.body, tag: x.id, icon: 'icons/icon-192.png', dir: 'rtl', lang: 'ar' }); }));
+  }).then(mine).then(function (cs) { cs.forEach(function (c) { c.postMessage({ mbs: 'new' }); }); }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(mine().then(function (cs) { if (!cs.length) return self.clients.openWindow('./#bell'); cs[0].postMessage({ mbs: 'bell' }); return cs[0].focus(); }));
 });

@@ -24,7 +24,7 @@ for a in apps:
             .replace('__SHORT__', a['short']).replace('__H1__', a['title'])
             .replace('__BANNER__', '<p style="background:#ea580c;color:#fff;border-radius:10px;padding:6px;margin:6px 0 0;font-size:14px">نسخة تجربة — ما تدخله هنا لا يؤثر على المنظومة الحقيقية</p>' if t else ''))
     (out / 'index.html').write_text(html, encoding='utf-8')
-    (out / 'sw.js').write_text(sw.replace('__CACHE__', a['cache']), encoding='utf-8')
+    (out / 'sw.js').write_text(sw.replace('__CACHE__', a['cache']).replace('__API__', a['api']).replace('__NS__', a['ns']), encoding='utf-8')
     man = {"name": a['title'], "short_name": a['short'], "description": "منظومة الأعمال المتعددة — PT. Indo Pal Exchange", "lang": "ar", "dir": "rtl",
            "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
            "background_color": "#ffffff", "theme_color": "#ea580c" if t else "#be185d",
