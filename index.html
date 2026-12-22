@@ -63,6 +63,7 @@ function netMsg(e) { var m = (e && e.message) || String(e); return /Failed to fe
 function showLogin(m) { $('load').style.display = 'none'; $('box').style.display = 'block'; $('fLogin').style.display = 'block'; $('fSetup').style.display = 'none'; $('msg').textContent = m || ''; $('em').value = localStorage.getItem('mbs_email') || ''; }
 function loading(t) { $('box').style.display = 'none'; $('load').style.display = 'flex'; $('loadTxt').textContent = t || 'جاري تحميل المنظومة...'; }
 /* يعرض واجهة المنظومة داخل التطبيق: الواجهة تعمل هنا، والبيانات فقط من الخادم */
+function mbsNewer(a, b) { a = String(a || '').split('.'); b = String(b || '').split('.'); for (var i = 0; i < Math.max(a.length, b.length); i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; } return false; }
 function mbsHash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36) + '-' + s.length; }
 /* داخل المنظومة: يفحص كل 10 دقائق وعند الرجوع للتطبيق إن نُشر تحديث جديد، ويُظهر شريطًا للمستخدم */
 function updChecker() {
@@ -71,8 +72,11 @@ function updChecker() {
   function check() {
     var tok = localStorage.getItem('mbs_tok'); if (shown || !tok) return; last = Date.now();
     post(tok).then(function (r) {
-      if (!r || !r.success || !r.data || !r.data.html || mbsHash(r.data.html) === MBS_UI_HASH) return;
-      try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
+      if (!r || !r.success || !r.data || !r.data.html) return;
+      /* تنبيه واحد فقط عند وجود إصدار أحدث من المفتوح، مهما تراكمت التحديثات. والنسخة الأقدم (خوادم Google بعد النشر مباشرة) تُتجاهل */
+      var v = r.data.version || '';
+      if (MBS_UI_VER ? !mbsNewer(v, MBS_UI_VER) : mbsHash(r.data.html) === MBS_UI_HASH) return;
+      try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', v); } catch (e) {}
       show();
     }).catch(function () {});
   }
@@ -81,7 +85,7 @@ function updChecker() {
     var tok = localStorage.getItem('mbs_tok'); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-rotate-right fa-spin"></i>'; }
     var go = function () { location.reload(); };
     if (!tok) return go();
-    post(tok).then(function (r) { if (r && r.success && r.data && r.data.html) { try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {} } go(); }, go);
+    post(tok).then(function (r) { if (r && r.success && r.data && r.data.html && !mbsNewer(MBS_UI_VER, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } go(); }, go);
   }
   function addBtn() {
     var hdr = document.querySelector('.hdr'); if (!hdr || document.getElementById('updBtn')) return;
@@ -102,12 +106,12 @@ function updChecker() {
   window.addEventListener('focus', function () { if (Date.now() - last > 30000) check(); });
   setTimeout(check, 3000);
 }
-function render(html) {
+function render(html, ver) {
   // لا نستبدل الصفحة وهي ما زالت تُقرأ، وإلا أُضيفت المنظومة تحت شاشة الدخول بدل أن تحلّ محلها
-  if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(function () { render(html); }, 0); }); return; }
+  if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(function () { render(html, ver); }, 0); }); return; }
   var uiHash = mbsHash(html);
   html = html.replace(/<meta name="viewport"[^>]*>/i, '');
-  html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ', MBS_NS = ' + JSON.stringify(MBS_NS) + ', MBS_UI_HASH = ' + JSON.stringify(uiHash) + ';\n' + mbsHash.toString() + '\n(' + updChecker.toString() + ')();\n(function () { if (window.__mbsNs) return; window.__mbsNs = 1; var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem; P.getItem = function (k) { return g.call(this, MBS_NS + k); }; P.setItem = function (k, v) { return st.call(this, MBS_NS + k, v); }; P.removeItem = function (k) { return rm.call(this, MBS_NS + k); }; })();\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
+  html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ', MBS_NS = ' + JSON.stringify(MBS_NS) + ', MBS_UI_HASH = ' + JSON.stringify(uiHash) + ', MBS_UI_VER = ' + JSON.stringify(ver || '') + ';\n' + mbsNewer.toString() + '\n' + mbsHash.toString() + '\n(' + updChecker.toString() + ')();\n(function () { if (window.__mbsNs) return; window.__mbsNs = 1; var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem; P.getItem = function (k) { return g.call(this, MBS_NS + k); }; P.setItem = function (k, v) { return st.call(this, MBS_NS + k, v); }; P.removeItem = function (k) { return rm.call(this, MBS_NS + k); }; })();\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
   html = html.replace(/<\/body>/i, function (b) { return APP_TAIL + '\n' + b; });
   document.open(); document.write(html); document.close();
 }
@@ -116,8 +120,8 @@ function afterToken(tok) {
   localStorage.setItem('mbs_tok', tok); loading();
   fetchUi(tok).then(function (r) {
     if (r && r.success === false) { if (r.auth) { localStorage.removeItem('mbs_tok'); showLogin(r.message); } else showLogin(r.message); return; }
-    try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {}
-    render(r.data.html);
+    try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {}
+    render(r.data.html, r.data.version);
   }, function (e) { showLogin(netMsg(e)); });
 }
 function login() {
@@ -147,8 +151,9 @@ $('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
   if (!tok) { localStorage.removeItem('mbs_ui'); showLogin(''); return; }
   if (ui) {
     // فتح سريع من النسخة المحفوظة، وتحديثها في الخلفية للمرة القادمة
-    fetchUi(tok).then(function (r) { if (r && r.success && r.data.html) { try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
-    loading(); render(ui); return;
+    var uv = localStorage.getItem('mbs_uiv') || '';
+    fetchUi(tok).then(function (r) { if (r && r.success && r.data.html && !mbsNewer(uv, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
+    loading(); render(ui, uv); return;
   }
   afterToken(tok);
 })();
