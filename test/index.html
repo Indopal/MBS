@@ -30,7 +30,7 @@ button:disabled{opacity:.6}
 </head>
 <body>
 <div id="load"><img src="icons/logo.png" alt=""><span id="loadTxt">جاري تحميل المنظومة...</span></div>
-<div class="box" id="box">
+<div class="box" id="box" style="display:none">
   <img src="icons/logo.png" alt="">
   <h1>MBS تجربة</h1><p style="background:#ea580c;color:#fff;border-radius:10px;padding:6px;margin:6px 0 0;font-size:14px">نسخة تجربة — ما تدخله هنا لا يؤثر على المنظومة الحقيقية</p><p class="co">PT. Indo Pal Exchange</p>
   <div id="fLogin">
@@ -64,6 +64,8 @@ function showLogin(m) { $('load').style.display = 'none'; $('box').style.display
 function loading(t) { $('box').style.display = 'none'; $('load').style.display = 'flex'; $('loadTxt').textContent = t || 'جاري تحميل المنظومة...'; }
 /* يعرض واجهة المنظومة داخل التطبيق: الواجهة تعمل هنا، والبيانات فقط من الخادم */
 function render(html) {
+  // لا نستبدل الصفحة وهي ما زالت تُقرأ، وإلا أُضيفت المنظومة تحت شاشة الدخول بدل أن تحلّ محلها
+  if (document.readyState !== 'complete') { window.addEventListener('load', function () { setTimeout(function () { render(html); }, 0); }); return; }
   html = html.replace(/<meta name="viewport"[^>]*>/i, '');
   html = html.replace(/<head>/i, function (h) { return h + '\n<script>var MBS_API_URL = ' + JSON.stringify(MBS_API_URL) + ', MBS_NS = ' + JSON.stringify(MBS_NS) + ';\n(function () { if (window.__mbsNs) return; window.__mbsNs = 1; var P = Storage.prototype, g = P.getItem, st = P.setItem, rm = P.removeItem; P.getItem = function (k) { return g.call(this, MBS_NS + k); }; P.setItem = function (k, v) { return st.call(this, MBS_NS + k, v); }; P.removeItem = function (k) { return rm.call(this, MBS_NS + k); }; })();\n' + APP_SHIM + '<\/script>\n' + APP_HEAD; });
   html = html.replace(/<\/body>/i, function (b) { return APP_TAIL + '\n' + b; });
@@ -106,7 +108,7 @@ $('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
   if (ui) {
     // فتح سريع من النسخة المحفوظة، وتحديثها في الخلفية للمرة القادمة
     fetchUi(tok).then(function (r) { if (r && r.success && r.data.html) { try { localStorage.setItem('mbs_ui', r.data.html); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
-    render(ui); return;
+    loading(); render(ui); return;
   }
   afterToken(tok);
 })();
