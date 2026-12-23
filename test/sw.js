@@ -1,5 +1,5 @@
 // يخزّن ملفات التطبيق والمكتبات (الخط والأيقونات والباركود والفواتير) ليفتح بسرعة وبدون اتصال. البيانات لا تمر من هنا.
-var C = 'mbs-test-v2', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.png'];
+var C = 'mbs-test-v3', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.png'];
 // مكتبات خارجية بأرقام إصدار ثابتة. تُحفظ مرة واحدة ويتشاركها التطبيقان، وتعذر تنزيلها لا يمنع التثبيت
 var L = 'mbs-libs-v1', LIBS = ['https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js', 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'];
 var LIB_HOST = /^https:\/\/(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
