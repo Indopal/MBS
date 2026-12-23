@@ -83,7 +83,8 @@ function updChecker() {
   /* زر التحديث اليدوي: يجلب أحدث نسخة من الخادم ثم يعيد التحميل */
   function refresh(btn) {
     var tok = localStorage.getItem('mbs_tok'); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-rotate-right fa-spin"></i>'; }
-    var go = function () { location.reload(); };
+    /* نحدّث غلاف التطبيق نفسه أيضًا، لا الواجهة فقط */
+    var go = function () { var n = function () { location.reload(); }; if (!('serviceWorker' in navigator)) return n(); var w = new Promise(function (ok) { setTimeout(ok, 4000); }); Promise.race([navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }), w]).then(n, n); };
     if (!tok) return go();
     post(tok).then(function (r) { if (r && r.success && r.data && r.data.html && !mbsNewer(MBS_UI_VER, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } go(); }, go);
   }
@@ -124,13 +125,17 @@ function pushBridge() {
   window.mbsPush = {
     state: function () { return !sup ? (ios && navigator.standalone !== true ? 'install' : 'none') : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && localStorage.getItem('mbs_push') === '1' ? 'on' : 'off'; },
     on: function (pub) { return Promise.resolve(Notification.requestPermission()).then(function (p) { if (p !== 'granted') throw new Error('denied'); return sub(pub); }); },
-    save: function (token, tok, url) { return db(function (s) { s.put(token, MBS_NS); }).then(function () { localStorage.setItem('mbs_push', '1'); localStorage.setItem('mbs_push_u', url); localStorage.setItem('mbs_push_s', mbsHash(tok)); }); },
-    check: function (pub, tok) { return sub(pub).then(function (u) { return u !== localStorage.getItem('mbs_push_u') || mbsHash(tok) !== localStorage.getItem('mbs_push_s') ? u : ''; }); },
-    off: function () { ['mbs_push', 'mbs_push_u', 'mbs_push_s'].forEach(function (k) { localStorage.removeItem(k); }); return db(function (s) { s.delete(MBS_NS); }).then(reg).then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}); }
+    /* مفاتيح هذا الجهاز: تشفّر بها المنظومة نص الإشعار، فيظهر فورًا ولا يقرؤه غير الجهاز */
+    info: function () { return reg().then(function (r) { return r.pushManager.getSubscription().then(function (s) { var j = s && s.toJSON ? s.toJSON() : {}; return j.keys ? { p: j.keys.p256dh, a: j.keys.auth, b: r.scope } : null; }); }); },
+    last: function () { return new Promise(function (ok) { var q; db(function (s) { q = s.get(MBS_NS + 'last'); }).then(function () { ok(q.result || ''); }, function () { ok(''); }); }); },
+    save: function (token, tok, url) { return db(function (s) { s.put(token, MBS_NS); }).then(function () { localStorage.setItem('mbs_push_v', '2'); localStorage.setItem('mbs_push', '1'); localStorage.setItem('mbs_push_u', url); localStorage.setItem('mbs_push_s', mbsHash(tok)); }); },
+    check: function (pub, tok) { return sub(pub).then(function (u) { return u !== localStorage.getItem('mbs_push_u') || mbsHash(tok) !== localStorage.getItem('mbs_push_s') || localStorage.getItem('mbs_push_v') !== '2' ? u : ''; }); },
+    off: function () { ['mbs_push', 'mbs_push_u', 'mbs_push_s', 'mbs_push_v'].forEach(function (k) { localStorage.removeItem(k); }); return db(function (s) { s.delete(MBS_NS); }).then(reg).then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}); }
   };
   /* الضغط على الإشعار يفتح لوحة الإشعارات بعد اكتمال تحميل المنظومة */
   function bell() { var n = 0, t = setInterval(function () { if (window.INBOX && window.openBell) { clearInterval(t); window.openBell(); } else if (++n > 120) clearInterval(t); }, 500); }
-  if (location.hash === '#bell') { history.replaceState(null, '', location.pathname + location.search); bell(); }
+  function byHash() { if (location.hash !== '#bell') return; history.replaceState(null, '', location.pathname + location.search); bell(); }
+  byHash(); window.addEventListener('hashchange', byHash);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (e) { var d = e.data || {}; if (d.mbs === 'bell') bell(); if (d.mbs === 'new' && window.INBOX && window.checkInbox) window.checkInbox(); });
     navigator.serviceWorker.startMessages();
