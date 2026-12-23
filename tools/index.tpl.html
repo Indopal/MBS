@@ -41,6 +41,7 @@ button:disabled{opacity:.6}
   </div>
   <div id="fSetup" style="display:none">
     <p class="hint">أول دخول لك: اختر رقمك السري (6 خانات على الأقل). احفظه جيدًا.</p>
+    <div id="codeW" style="display:none"><label for="code">رمز التفعيل من المدير (8 أرقام)</label><input id="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000"></div>
     <label>الرقم السري الجديد</label><input id="p1" type="password" dir="ltr" autocomplete="new-password">
     <label>أعد كتابة الرقم السري</label><input id="p2" type="password" dir="ltr" autocomplete="new-password">
     <button id="bSet">حفظ والدخول</button><button class="sec" id="bBack">رجوع</button>
@@ -191,16 +192,17 @@ function login() {
   localStorage.setItem('mbs_email', e); $('bIn').disabled = true; $('msg').textContent = 'جاري الدخول...';
   rpc({ fn: 'authLogin', args: [e, p] }).then(function (r) {
     $('bIn').disabled = false;
-    if (r.needSetup) { $('fLogin').style.display = 'none'; $('fSetup').style.display = 'block'; $('msg').textContent = r.message || ''; return; }
+    if (r.needSetup) { $('fLogin').style.display = 'none'; $('fSetup').style.display = 'block'; $('codeW').style.display = r.needCode ? 'block' : 'none'; $('msg').textContent = r.message || ''; return; }
     if (r.success === false) { $('msg').textContent = r.message; return; }
     $('pin').value = ''; afterToken(r.data.token);
   }, function (err) { $('bIn').disabled = false; $('msg').textContent = netMsg(err); });
 }
 function setup() {
-  var e = $('em').value.trim().toLowerCase(), p = $('p1').value;
+  var e = $('em').value.trim().toLowerCase(), p = $('p1').value, c = $('code').value.trim();
+  if ($('codeW').style.display !== 'none' && !c) { $('msg').textContent = 'اكتب رمز التفعيل الذي أعطاك إياه المدير'; return; }
   if (!p) { $('msg').textContent = 'اكتب الرقم السري'; return; }
   if (p !== $('p2').value) { $('msg').textContent = 'الرقمان غير متطابقين'; return; }
-  rpc({ fn: 'authFirstSetup', args: [e, p] }).then(function (r) {
+  rpc({ fn: 'authFirstSetup', args: [e, p, c] }).then(function (r) {
     if (r.success === false) { $('msg').textContent = r.message; return; }
     afterToken(r.data.token);
   }, function (err) { $('msg').textContent = netMsg(err); });
