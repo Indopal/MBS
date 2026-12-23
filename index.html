@@ -41,6 +41,7 @@ button:disabled{opacity:.6}
   </div>
   <div id="fSetup" style="display:none">
     <p class="hint">أول دخول لك: اختر رقمك السري (6 خانات على الأقل). احفظه جيدًا.</p>
+    <div id="codeW" style="display:none"><label for="code">رمز التفعيل من المدير (8 أرقام)</label><input id="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000"></div>
     <label>الرقم السري الجديد</label><input id="p1" type="password" dir="ltr" autocomplete="new-password">
     <label>أعد كتابة الرقم السري</label><input id="p2" type="password" dir="ltr" autocomplete="new-password">
     <button id="bSet">حفظ والدخول</button><button class="sec" id="bBack">رجوع</button>
@@ -68,10 +69,12 @@ function mbsHash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.cha
 /* داخل المنظومة: يفحص كل 10 دقائق وعند الرجوع للتطبيق إن نُشر تحديث جديد، ويُظهر شريطًا للمستخدم */
 function updChecker() {
   var last = 0, shown = false;
-  function post(tok) { return fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'appUi', token: tok }) }).then(function (r) { return r.json(); }); }
+  function post(tok, fn) { return fetch(MBS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn || 'appUi', token: tok }) }).then(function (r) { return r.json(); }); }
+  /* نسأل عن رقم الإصدار أولًا (رد صغير)، ولا ننزّل الواجهة كاملة إلا إن وُجد أحدث */
+  function newer(tok) { return post(tok, 'ping').then(function (r) { var d = r && r.data; return MBS_UI_VER && d && d.build && !mbsNewer(d.version + '.' + d.build, MBS_UI_VER) ? null : post(tok); }); }
   function check() {
-    var tok = localStorage.getItem('mbs_tok'); if (shown || !tok) return; last = Date.now();
-    post(tok).then(function (r) {
+    var tok = localStorage.getItem('mbs_tok'); if (shown || !tok || navigator.onLine === false) return; last = Date.now();
+    newer(tok).then(function (r) {
       if (!r || !r.success || !r.data || !r.data.html) return;
       /* تنبيه واحد فقط عند وجود إصدار أحدث من المفتوح، مهما تراكمت التحديثات. والنسخة الأقدم (خوادم Google بعد النشر مباشرة) تُتجاهل */
       var v = r.data.version || '';
@@ -189,16 +192,17 @@ function login() {
   localStorage.setItem('mbs_email', e); $('bIn').disabled = true; $('msg').textContent = 'جاري الدخول...';
   rpc({ fn: 'authLogin', args: [e, p] }).then(function (r) {
     $('bIn').disabled = false;
-    if (r.needSetup) { $('fLogin').style.display = 'none'; $('fSetup').style.display = 'block'; $('msg').textContent = r.message || ''; return; }
+    if (r.needSetup) { $('fLogin').style.display = 'none'; $('fSetup').style.display = 'block'; $('codeW').style.display = r.needCode ? 'block' : 'none'; $('msg').textContent = r.message || ''; return; }
     if (r.success === false) { $('msg').textContent = r.message; return; }
     $('pin').value = ''; afterToken(r.data.token);
   }, function (err) { $('bIn').disabled = false; $('msg').textContent = netMsg(err); });
 }
 function setup() {
-  var e = $('em').value.trim().toLowerCase(), p = $('p1').value;
+  var e = $('em').value.trim().toLowerCase(), p = $('p1').value, c = $('code').value.trim();
+  if ($('codeW').style.display !== 'none' && !c) { $('msg').textContent = 'اكتب رمز التفعيل الذي أعطاك إياه المدير'; return; }
   if (!p) { $('msg').textContent = 'اكتب الرقم السري'; return; }
   if (p !== $('p2').value) { $('msg').textContent = 'الرقمان غير متطابقين'; return; }
-  rpc({ fn: 'authFirstSetup', args: [e, p] }).then(function (r) {
+  rpc({ fn: 'authFirstSetup', args: [e, p, c] }).then(function (r) {
     if (r.success === false) { $('msg').textContent = r.message; return; }
     afterToken(r.data.token);
   }, function (err) { $('msg').textContent = netMsg(err); });
@@ -211,7 +215,7 @@ $('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
   if (ui) {
     // فتح سريع من النسخة المحفوظة، وتحديثها في الخلفية للمرة القادمة
     var uv = localStorage.getItem('mbs_uiv') || '';
-    fetchUi(tok).then(function (r) { if (r && r.success && r.data.html && !mbsNewer(uv, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
+    rpc({ fn: 'ping' }).then(function (p) { var d = p && p.data; return uv && d && d.build && !mbsNewer(d.version + '.' + d.build, uv) ? null : fetchUi(tok); }).then(function (r) { if (r && r.success && r.data.html && !mbsNewer(uv, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
     loading(); render(ui, uv); return;
   }
   afterToken(tok);
