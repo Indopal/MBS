@@ -110,27 +110,51 @@ function updChecker() {
 /* إشعارات الهاتف: جسر بين واجهة المنظومة وخدمة الإشعارات في الجهاز. الطلب من ضغطة المستخدم فقط */
 function pushBridge() {
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var sup = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  /* لا نحكم بعدم الدعم من اسم واحد ناقص: نجرب كل طريق للإشعارات عند الضغط، وإن فشل نعرض ما ينقص بالضبط */
+  var hasSw = 'serviceWorker' in navigator, N = window.Notification;
+  function perm() { return N ? N.permission : localStorage.getItem('mbs_push') === '1' ? 'granted' : 'default'; }
+  function has() { return { sw: hasSw, pm: 'PushManager' in window, rpm: 'ServiceWorkerRegistration' in window && 'pushManager' in ServiceWorkerRegistration.prototype, wpm: !!window.pushManager, nt: !!N }; }
+  /* مدير الإشعارات: من خدمة التطبيق، أو من الصفحة نفسها في سفاري 18.4 وأحدث */
+  function mgr() {
+    var none = function () { if (window.pushManager) return window.pushManager; throw new Error('nosup'); };
+    return hasSw ? reg().then(function (r) { return r.pushManager || none(); }, function (e) { if (window.pushManager) return window.pushManager; throw e; }) : Promise.resolve().then(none);
+  }
+  /* نافذة تشرح ما ينقص هذا الجهاز، ليصوّرها المستخدم ويرسلها */
+  function why(err) {
+    var h = has(), yn = function (x) { return x ? 'موجود' : 'غير موجود'; }, lock = typeof WebAssembly === 'undefined';
+    var L = [['خدمة التطبيق (Service Worker)', yn(h.sw)], ['مدير الإشعارات (PushManager)', yn(h.pm) + ' / ' + yn(h.rpm) + ' / ' + yn(h.wpm)], ['إذن الإشعارات (Notification)', N ? N.permission : 'غير موجود'], ['مفتوح كتطبيق', navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'نعم' : 'لا'], ['اتصال آمن', window.isSecureContext ? 'نعم' : 'لا'], ['WebAssembly', yn(!lock)], ['رسالة الجهاز', err || '-'], ['المتصفح', navigator.userAgent]];
+    var d = document.createElement('div'); d.id = 'pushWhy'; d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    var c = document.createElement('div'); c.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:18px;max-width:440px;width:100%;max-height:85vh;overflow:auto;font:15px/1.7 system-ui,Tahoma,sans-serif';
+    function add(tag, t, css) { var x = document.createElement(tag); x.textContent = t; x.style.cssText = css || ''; c.appendChild(x); return x; }
+    add('b', 'لم تعمل الإشعارات على هذا الجهاز', 'display:block;font-size:17px;margin-bottom:6px');
+    add('div', lock ? 'يبدو أن «وضع المنع» (Lockdown Mode) مفعّل على جهازك، وهو يوقف الإشعارات في تطبيقات الويب. تجده في الإعدادات، ثم الخصوصية والأمن.' : 'صوّر هذه الشاشة وأرسلها ليُعرف السبب بدقة.', 'margin-bottom:10px');
+    L.forEach(function (r) { add('div', r[0] + ': ' + r[1], 'border-top:1px solid #e2e8f0;padding:5px 0;font-size:13px;overflow-wrap:anywhere'); });
+    add('button', 'إغلاق', 'margin-top:12px;width:100%;background:#be185d;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:700;font-size:15px').onclick = function () { d.remove(); };
+    d.appendChild(c); document.body.appendChild(d);
+  }
   function db(fn) { return new Promise(function (ok, no) { var r = indexedDB.open('mbs-push', 1); r.onupgradeneeded = function () { r.result.createObjectStore('k'); }; r.onerror = function () { no(r.error); }; r.onsuccess = function () { var x = r.result.transaction('k', 'readwrite'); fn(x.objectStore('k')); x.oncomplete = function () { r.result.close(); ok(); }; x.onerror = function () { r.result.close(); no(x.error); }; }; }); }
   function bytes(k) { var s = atob(k.replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   function reg() { return navigator.serviceWorker.register('sw.js').then(function (r) { if (r.active) return r; return new Promise(function (ok) { var w = r.installing || r.waiting; w.addEventListener('statechange', function () { if (w.state === 'activated') ok(r); }); }); }); }
   function same(s, key) { var a = s.options && s.options.applicationServerKey; if (!a) return true; a = new Uint8Array(a); return a.length === key.length && a.every(function (x, i) { return x === key[i]; }); }
   function sub(pub) {
     var key = bytes(pub);
-    return reg().then(function (r) { return r.pushManager.getSubscription().then(function (s) {
+    return mgr().then(function (m) { return m.getSubscription().then(function (s) {
       if (s && same(s, key)) return s;
-      return (s ? s.unsubscribe() : Promise.resolve()).then(function () { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); });
+      return (s ? s.unsubscribe() : Promise.resolve()).then(function () { return m.subscribe({ userVisibleOnly: true, applicationServerKey: key }); });
     }); }).then(function (s) { return s.endpoint; });
   }
   window.mbsPush = {
-    state: function () { return !sup ? (ios && navigator.standalone !== true ? 'install' : 'none') : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && localStorage.getItem('mbs_push') === '1' ? 'on' : 'off'; },
-    on: function (pub) { return Promise.resolve(Notification.requestPermission()).then(function (p) { if (p !== 'granted') throw new Error('denied'); return sub(pub); }); },
+    state: function () { var h = has(); return ios && navigator.standalone !== true && !(h.nt && (h.rpm || h.wpm)) ? 'install' : perm() === 'denied' ? 'denied' : perm() === 'granted' && localStorage.getItem('mbs_push') === '1' ? 'on' : 'off'; },
+    on: function (pub) {
+      return Promise.resolve(N ? N.requestPermission() : 'granted').then(function (p) { if (p !== 'granted') throw new Error('denied'); return Promise.race([sub(pub), new Promise(function (ok, no) { setTimeout(function () { no(new Error('انتهت المهلة')); }, 20000); })]); })
+        .catch(function (e) { if (e.message === 'denied') throw e; why(e.name + ': ' + e.message); throw new Error(e.message === 'nosup' ? 'هذا الجهاز لا يوفّر خدمة الإشعارات للتطبيق' : e.message); });
+    },
     /* مفاتيح هذا الجهاز: تشفّر بها المنظومة نص الإشعار، فيظهر فورًا ولا يقرؤه غير الجهاز */
-    info: function () { return reg().then(function (r) { return r.pushManager.getSubscription().then(function (s) { var j = s && s.toJSON ? s.toJSON() : {}; return j.keys ? { p: j.keys.p256dh, a: j.keys.auth, b: r.scope } : null; }); }); },
+    info: function () { return mgr().then(function (m) { return m.getSubscription().then(function (s) { var j = s && s.toJSON ? s.toJSON() : {}; return j.keys ? { p: j.keys.p256dh, a: j.keys.auth, b: new URL('./', location.href).href } : null; }); }); },
     last: function () { return new Promise(function (ok) { var q; db(function (s) { q = s.get(MBS_NS + 'last'); }).then(function () { ok(q.result || ''); }, function () { ok(''); }); }); },
     save: function (token, tok, url) { return db(function (s) { s.put(token, MBS_NS); }).then(function () { localStorage.setItem('mbs_push_v', '2'); localStorage.setItem('mbs_push', '1'); localStorage.setItem('mbs_push_u', url); localStorage.setItem('mbs_push_s', mbsHash(tok)); }); },
     check: function (pub, tok) { return sub(pub).then(function (u) { return u !== localStorage.getItem('mbs_push_u') || mbsHash(tok) !== localStorage.getItem('mbs_push_s') || localStorage.getItem('mbs_push_v') !== '2' ? u : ''; }); },
-    off: function () { ['mbs_push', 'mbs_push_u', 'mbs_push_s', 'mbs_push_v'].forEach(function (k) { localStorage.removeItem(k); }); return db(function (s) { s.delete(MBS_NS); }).then(reg).then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}); }
+    off: function () { ['mbs_push', 'mbs_push_u', 'mbs_push_s', 'mbs_push_v'].forEach(function (k) { localStorage.removeItem(k); }); return db(function (s) { s.delete(MBS_NS); }).then(mgr).then(function (m) { return m.getSubscription(); }).then(function (s) { return s && s.unsubscribe(); }).catch(function () {}); }
   };
   /* الضغط على الإشعار يفتح لوحة الإشعارات بعد اكتمال تحميل المنظومة */
   function bell() { var n = 0, t = setInterval(function () { if (window.INBOX && window.openBell) { clearInterval(t); window.openBell(); } else if (++n > 120) clearInterval(t); }, 500); }
