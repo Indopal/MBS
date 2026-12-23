@@ -127,7 +127,7 @@ function pushBridge() {
     var c = document.createElement('div'); c.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:18px;max-width:440px;width:100%;max-height:85vh;overflow:auto;font:15px/1.7 system-ui,Tahoma,sans-serif';
     function add(tag, t, css) { var x = document.createElement(tag); x.textContent = t; x.style.cssText = css || ''; c.appendChild(x); return x; }
     add('b', 'لم تعمل الإشعارات على هذا الجهاز', 'display:block;font-size:17px;margin-bottom:6px');
-    add('div', lock ? 'يبدو أن «وضع المنع» (Lockdown Mode) مفعّل على جهازك، وهو يوقف الإشعارات في تطبيقات الويب. تجده في الإعدادات، ثم الخصوصية والأمن.' : 'صوّر هذه الشاشة وأرسلها ليُعرف السبب بدقة.', 'margin-bottom:10px');
+    add('div', lock ? 'يبدو أن «وضع المنع» (Lockdown Mode) مفعّل على جهازك، وقد يكون هو ما يوقف الإشعارات. تجده في الإعدادات، ثم الخصوصية والأمن.' : 'صوّر هذه الشاشة وأرسلها ليُعرف السبب بدقة.', 'margin-bottom:10px');
     L.forEach(function (r) { add('div', r[0] + ': ' + r[1], 'border-top:1px solid #e2e8f0;padding:5px 0;font-size:13px;overflow-wrap:anywhere'); });
     add('button', 'إغلاق', 'margin-top:12px;width:100%;background:#be185d;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:700;font-size:15px').onclick = function () { d.remove(); };
     d.appendChild(c); document.body.appendChild(d);
