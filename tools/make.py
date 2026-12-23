@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """يبني تطبيقين من قالب واحد: الحقيقي في الجذر، والتجريبي في test/.
-الروابط في tools/apps.json. الاستعمال: python3 tools/make.py"""
-import json, pathlib, shutil
+الروابط في tools/apps.json. الاستعمال: python3 tools/make.py لكليهما، أو python3 tools/make.py test لتجربة التعديل في التطبيق التجريبي وحده."""
+import json, pathlib, shutil, sys
 from PIL import Image, ImageDraw, ImageFont
 R = pathlib.Path(__file__).resolve().parent.parent
 apps = json.loads((R / 'tools' / 'apps.json').read_text())
@@ -18,6 +18,7 @@ def icon(size, pad, test):
         d.text(((size - w) / 2, size - h + h * .14), t, font=f, fill='white')
     return c.convert('RGB')
 for a in apps:
+    if len(sys.argv) > 1 and a['dir'] not in sys.argv[1:]: continue
     out = R / a['dir']; (out / 'icons').mkdir(parents=True, exist_ok=True)
     t = a.get('test', False)
     html = (tpl.replace('__API__', a['api']).replace('__NS__', a['ns']).replace('__TITLE__', a['title'])

@@ -1,5 +1,5 @@
 [
   {"dir": ".", "title": "منظومة MBS", "short": "MBS", "ns": "real:", "cache": "mbs-real-v1", "api": "https://script.google.com/macros/s/AKfycbx79Ke_MygBkV-Hj83uPap9XtrPFMu-ZgGepX_8FMHfJn3Wp0qVv4w1ejth7t-0VIjJ/exec"},
-  {"dir": "test", "title": "MBS تجربة", "short": "MBS تجربة", "ns": "test:", "cache": "mbs-test-v1", "test": true,
+  {"dir": "test", "title": "MBS تجربة", "short": "MBS تجربة", "ns": "test:", "cache": "mbs-test-v2", "test": true,
    "api": "https://script.google.com/macros/s/AKfycbx9a8b2WNmDwMn5KhzNRq85aHZqIf9ZvYxQhEfqwfoZnbR58pFIJgIJukJlN_Zpt7t8zg/exec"}
 ]
