@@ -34,10 +34,20 @@ button:disabled{opacity:.6}
   <img src="icons/logo.png" alt="">
   <h1>منظومة MBS</h1><p class="co">PT. Indo Pal Exchange</p>
   <div id="fLogin">
-    <label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="username">
+    <label>البريد الإلكتروني أو رقم الجوال</label><input id="em" type="text" dir="ltr" autocomplete="username">
     <label>الرقم السري</label><input id="pin" type="password" dir="ltr" autocomplete="current-password">
     <button id="bIn">دخول</button>
-    <p class="hint">أول مرة؟ اكتب بريدك واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
+    <p class="hint">أول مرة؟ اكتب بريدك أو جوالك واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
+    <button type="button" class="sec" id="bJoin">تسجيل جديد: تاجر جملة أو مستثمر</button>
+  </div>
+  <div id="fJoin" style="display:none">
+    <label>أنا</label><select id="jnKind" style="width:100%;padding:13px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;background:#f8fafc"><option value="trader">تاجر جملة</option><option value="investor">مستثمر</option></select>
+    <label>الاسم</label><input id="jnName" maxlength="60">
+    <label>رقم الجوال</label><input id="jnPhone" type="tel" dir="ltr" maxlength="20">
+    <label>البريد (يكفي الجوال أو البريد)</label><input id="jnEmail" type="email" dir="ltr" maxlength="80">
+    <label>المدينة</label><input id="jnCity" maxlength="60">
+    <label>ملاحظة</label><input id="jnNote" maxlength="200">
+    <button id="bJoinSend">إرسال الطلب</button><button type="button" class="sec" id="bJoinBack">رجوع</button>
   </div>
   <div id="fSetup" style="display:none">
     <p class="hint">أول دخول لك: اختر رقمك السري (6 خانات على الأقل). احفظه جيدًا.</p>
@@ -208,6 +218,18 @@ function setup() {
   }, function (err) { $('msg').textContent = netMsg(err); });
 }
 $('bIn').onclick = login; $('pin').onkeydown = function (ev) { if (ev.key === 'Enter') login(); };
+function joinOpen(on) { $('fLogin').style.display = on ? 'none' : 'block'; $('fJoin').style.display = on ? 'block' : 'none'; $('msg').textContent = ''; }
+function joinSend() {
+  var d = {}; ['Kind', 'Name', 'Phone', 'Email', 'City', 'Note'].forEach(function (k) { d[k.toLowerCase()] = $('jn' + k).value; });
+  $('bJoinSend').disabled = true;
+  rpc({ fn: 'joinReq', args: [d] }).then(function (r) {
+    $('bJoinSend').disabled = false;
+    if (!r || !r.ok) { $('msg').textContent = (r && r.message) || 'تعذر الإرسال'; return; }
+    ['Name', 'Phone', 'Email', 'City', 'Note'].forEach(function (k) { $('jn' + k).value = ''; });
+    joinOpen(false); $('msg').textContent = 'وصلنا طلبك. بعد المراجعة نرسل لك طريقة الدخول.';
+  }, function (err) { $('bJoinSend').disabled = false; $('msg').textContent = netMsg(err); });
+}
+$('bJoin').onclick = function () { joinOpen(true); }; $('bJoinBack').onclick = function () { joinOpen(false); }; $('bJoinSend').onclick = joinSend;
 $('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
 (function start() {
   var tok = localStorage.getItem('mbs_tok'), ui = localStorage.getItem('mbs_ui');
