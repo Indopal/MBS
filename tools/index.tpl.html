@@ -34,12 +34,12 @@ button:disabled{opacity:.6}
   <img src="icons/logo.png" alt="">
   <h1>__H1__</h1>__BANNER__<p class="co">PT. Indo Pal Exchange</p>
   <div id="fLogin">
-    <label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="username">
+    <label>__IDLABEL__</label><input id="em" type="__IDTYPE__" dir="ltr" autocomplete="username">
     <label>الرقم السري</label><input id="pin" type="password" dir="ltr" autocomplete="current-password">
     <button id="bIn">دخول</button>
-    <p class="hint">أول مرة؟ اكتب بريدك واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
-  </div>
-  <div id="fSetup" style="display:none">
+    <p class="hint">أول مرة؟ اكتب __IDWORD__ واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
+__JOINBTN__  </div>
+  __JOINFORM__<div id="fSetup" style="display:none">
     <p class="hint">أول دخول لك: اختر رقمك السري (6 خانات على الأقل). احفظه جيدًا.</p>
     <div id="codeW" style="display:none"><label for="code">رمز التفعيل من المدير (8 أرقام)</label><input id="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000"></div>
     <label>الرقم السري الجديد</label><input id="p1" type="password" dir="ltr" autocomplete="new-password">
@@ -208,7 +208,7 @@ function setup() {
   }, function (err) { $('msg').textContent = netMsg(err); });
 }
 $('bIn').onclick = login; $('pin').onkeydown = function (ev) { if (ev.key === 'Enter') login(); };
-$('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
+__JOINJS__$('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
 (function start() {
   var tok = localStorage.getItem('mbs_tok'), ui = localStorage.getItem('mbs_ui');
   if (!tok) { localStorage.removeItem('mbs_ui'); showLogin(''); return; }
