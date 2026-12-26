@@ -39,6 +39,7 @@ button:disabled{opacity:.6}
     <button id="bIn">دخول</button>
     <p class="hint">أول مرة؟ اكتب بريدك أو جوالك واضغط دخول. نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».</p>
     <button type="button" class="sec" id="bJoin">تسجيل جديد: تاجر جملة أو مستثمر</button>
+    <a id="aTrader" target="_blank" rel="noopener" style="display:none;text-align:center;margin-top:10px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;text-decoration:none;color:inherit;font-weight:700">أنا تاجر جملة</a>
   </div>
   <div id="fJoin" style="display:none">
     <label>أنا</label><select id="jnKind" style="width:100%;padding:13px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;background:#f8fafc"><option value="trader">تاجر جملة</option><option value="investor">مستثمر</option></select>
@@ -230,6 +231,8 @@ function joinSend() {
   }, function (err) { $('bJoinSend').disabled = false; $('msg').textContent = netMsg(err); });
 }
 $('bJoin').onclick = function () { joinOpen(true); }; $('bJoinBack').onclick = function () { joinOpen(false); }; $('bJoinSend').onclick = joinSend;
+// باب التاجر يظهر فقط حين تكون صفحته مفتوحة
+rpc({ fn: 'doors' }).then(function (r) { var u = r && r.success && r.data && r.data.trader; if (u && /^https:\/\/script\.google\.com\//.test(u)) { $('aTrader').href = u; $('aTrader').style.display = 'block'; } }, function () {});
 $('bSet').onclick = setup; $('bBack').onclick = function () { showLogin(''); };
 (function start() {
   var tok = localStorage.getItem('mbs_tok'), ui = localStorage.getItem('mbs_ui');
