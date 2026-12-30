@@ -63,6 +63,39 @@ $('bBack').addEventListener('click', function () { setTimeout(function () { open
 """
    + "// صفحة التجار تظهر في بابها فقط حين تكون مفتوحة\nrpc({ fn: 'doors' })" + JOIN['__JOINJS__'].split("rpc({ fn: 'doors' })")[1],
 }
+# «نسيت الرقم السري»: في التطبيق التجريبي وحده حتى ينتقل إلى الملف الرسمي (الخادم الرسمي لا يعرفه بعد)
+def forgot(page):
+    js = r"""function forgotShow(on) { $('fForgot').style.display = on ? 'block' : 'none'; $('fLogin').style.display = on ? 'none' : 'block'; }
+function forgotAsk() {
+  var e = $('em').value.trim().toLowerCase(); if (!e) { $('msg').textContent = 'اكتب بريدك أو جوالك أولًا، ثم اضغط «نسيت الرقم السري»'; $('em').focus(); return; }
+  $('bForgot').disabled = true; $('msg').textContent = 'جارٍ الإرسال...';
+  rpc({ fn: 'authForgot', args: [e] }).then(function (r) {
+    $('bForgot').disabled = false; if (r.success === false) { $('msg').textContent = r.message; return; }
+    forgotShow(true); ['fgCode', 'fgPin', 'fgPin2'].forEach(function (i) { $(i).value = ''; }); $('msg').textContent = r.data.note; $('fgCode').focus();
+  }, function (err) { $('bForgot').disabled = false; $('msg').textContent = netMsg(err); });
+}
+function forgotSave() {
+  var e = $('em').value.trim().toLowerCase(), c = $('fgCode').value.trim(), p = $('fgPin').value;
+  if (!c || !p) { $('msg').textContent = 'اكتب الرمز والرقم السري الجديد'; return; }
+  if (p !== $('fgPin2').value) { $('msg').textContent = 'الرقمان غير متطابقين'; return; }
+  $('bFgSave').disabled = true;
+  rpc({ fn: 'authReset', args: [e, c, p] }).then(function (r) {
+    $('bFgSave').disabled = false; if (r.success === false) { $('msg').textContent = r.message; return; }
+    forgotShow(false); localStorage.setItem('mbs_email', e); afterToken(r.data.token);
+  }, function (err) { $('bFgSave').disabled = false; $('msg').textContent = netMsg(err); });
+}
+$('bForgot').onclick = forgotAsk; $('bFgSave').onclick = forgotSave; $('bFgBack').onclick = function () { forgotShow(false); $('msg').textContent = ''; };
+var loginShown = showLogin; showLogin = function (m) { $('fForgot').style.display = 'none'; loginShown(m); };
+"""
+    panel = ('<div id="fForgot" style="display:none">\n    <label>الرمز الذي وصلك على البريد</label><input id="fgCode" dir="ltr" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000">\n'
+             '    <label>رقم سري جديد</label><input id="fgPin" type="password" dir="ltr" autocomplete="new-password">\n    <label>أعد كتابته</label><input id="fgPin2" type="password" dir="ltr" autocomplete="new-password">\n'
+             '    <button id="bFgSave">حفظ ودخول</button><button type="button" class="sec" id="bFgBack">رجوع</button>\n  </div>\n  <div id="msg"></div>')
+    for a_, b_ in [('<button id="bIn">دخول</button>', '<button id="bIn">دخول</button>\n    <button type="button" class="sec" id="bForgot">نسيت الرقم السري؟ أرسل رمزًا إلى بريدي</button>'),
+                   (' نسيت الرقم السري؟ اطلب من المدير «إعادة تعيين».', ''), ('<div id="msg"></div>', panel),
+                   ("['fDoors', 'fLogin', 'fTrader', 'fJoin', 'fSetup']", "['fDoors', 'fLogin', 'fTrader', 'fJoin', 'fSetup', 'fForgot']"),
+                   ("$('bSet').onclick = setup;", js + "$('bSet').onclick = setup;")]:
+        assert page.count(a_) == 1, a_; page = page.replace(a_, b_)
+    return page
 def digest(*parts): return hashlib.sha256(b''.join(p if isinstance(p, bytes) else p.encode() for p in parts)).hexdigest()[:10]
 ICONS = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png']
 def stamp(text, out):
@@ -78,6 +111,7 @@ for a in apps:
     for k, v in DOORS.items(): page = page.replace(k, v)
     for a_, b_ in [('</style>', DOORS_CSS + '</style>'), ('post(bodyFor(k, a)).then(', "if (k === 'authLogout') { var again = function () { location.reload(); }; post(bodyFor(k, a)).then(again, again); return; } post(bodyFor(k, a)).then(")]:
         assert a_ in page, a_; page = page.replace(a_, b_, 1)
+    if t: page = forgot(page)
     html = (page.replace('__API__', a['api']).replace('__NS__', a['ns']).replace('__TITLE__', a['title'])
             .replace('__SHORT__', a['short']).replace('__H1__', a['title'])
             .replace('__BANNER__', '<p style="background:#ea580c;color:#fff;border-radius:10px;padding:6px 12px;margin:10px auto 0;font-size:12px;max-width:400px">نسخة تجربة — ما تدخله هنا لا يؤثر على المنظومة الحقيقية</p>' if t else ''))
