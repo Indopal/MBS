@@ -30,13 +30,12 @@ button:disabled{opacity:.6}#msg{min-height:22px;margin-top:12px;text-align:cente
   <div id="codeBox" hidden><label for="cd">رمز التفعيل</label><input id="cd" dir="ltr" inputmode="numeric" autocomplete="one-time-code"></div>
   <label for="pn" id="pnL">الرقم السري</label><input id="pn" type="password" dir="ltr" autocomplete="current-password">
   <button id="go">دخول</button>
-  <button type="button" id="fg" style="background:none;color:inherit;font-size:14px;font-weight:400;text-decoration:underline;margin-top:8px">نسيت الرقم السري؟ أرسل رمزًا إلى بريدي</button>
 </form>
 <div id="msg" role="status"></div>
 <script>
 // هذا غلاف التطبيق: فيه الدخول فقط. الشاشات تأتي من البرنامج بعد الدخول وتُحفظ على الجهاز، فتفتح دون اتصال. ولا بيانات هنا.
 var API = 'https://script.google.com/macros/s/AKfycbx_vK4z-38TkD5b-ex0Rg8vTvU6ndPPMzL2iIyGMNTKt5znTP15Z_zETBy1M646VcTlIg/exec';
-var SHELL = 'f95a8334ac';
+var SHELL = 'b569d7b508';
 var setup = false;
 function $(i) { return document.getElementById(i); }
 function rpc(fn, args) {
@@ -106,20 +105,11 @@ function open_(tok) {
     keepUi(r.data); render(r.data.html, r.data.version);
   }, function () { showLogin(netMsg()); });
 }
-var forgotOn = false;
-$('fg').addEventListener('click', function () {
-  var em = $('em').value.trim().toLowerCase(); if (!em) { $('msg').textContent = 'اكتب بريدك أولًا'; $('em').focus(); return; }
-  $('fg').disabled = true; $('msg').textContent = 'جارٍ الإرسال…';
-  rpc('forgot', [em]).then(function (r) {
-    $('fg').disabled = false; if (!r.success) { $('msg').textContent = r.message; return; }
-    forgotOn = true; setup = false; $('fg').hidden = true; $('codeBox').hidden = false; $('cd').value = ''; $('pn').value = ''; $('pn').autocomplete = 'new-password'; $('pnL').textContent = 'رقم سري جديد (6 على الأقل)'; $('msg').textContent = r.data.note;
-  }, function () { $('fg').disabled = false; $('msg').textContent = netMsg(); });
-});
 $('lf').addEventListener('submit', function (e) {
   e.preventDefault();
   var em = $('em').value.trim().toLowerCase(), pn = $('pn').value;
   $('go').disabled = true; $('msg').textContent = 'جارٍ الدخول…';
-  rpc(forgotOn ? 'reset' : setup ? 'firstSetup' : 'login', forgotOn || setup ? [em, $('cd').value, pn] : [em, pn]).then(function (r) {
+  rpc(setup ? 'firstSetup' : 'login', setup ? [em, $('cd').value, pn] : [em, pn]).then(function (r) {
     $('go').disabled = false;
     if (!r.success) { $('msg').textContent = r.message; return; }
     if (r.data.needSetup) { setup = true; $('codeBox').hidden = false; $('pnL').textContent = 'اختر رقمك السري (6 على الأقل)'; $('pn').value = ''; $('pn').autocomplete = 'new-password'; $('msg').textContent = 'أول دخول: اكتب رمز التفعيل واختر رقمك السري'; return; }
