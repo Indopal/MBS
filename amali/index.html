@@ -10,11 +10,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="أعمالي">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=79c6a7ed1a">
+<link rel="icon" href="icons/icon-192.png?v=bb7fa0ea32">
 <style>html,body{margin:0;height:100%;background:#12545c}iframe{display:block;border:0;width:100%;height:100%;background:#fff;box-sizing:border-box}body{padding-top:env(safe-area-inset-top);box-sizing:border-box}</style>
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbx_vK4z-38TkD5b-ex0Rg8vTvU6ndPPMzL2iIyGMNTKt5znTP15Z_zETBy1M646VcTlIg/exec" title="أعمالي" allow="clipboard-write"></iframe>
+<script>
+var SHELL = 'd844b44b59';
+// تطبيق مثبَّت يبقى في ذاكرة الهاتف أيامًا: عند الرجوع إليه نأخذ الأحدث من الرابط نفسه دون إعادة تثبيت.
+// غلاف جديد: بعد 5 دقائق غياب. ومحتوى أعمالي نفسه: بعد 30 دقيقة غياب. ولا نعيد التحميل إلا والاتصال يعمل.
+var away = 0;
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') { away = Date.now(); return; }
+  var gone = away ? Date.now() - away : 0; if (gone < 300000) return;
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { if (gone >= 1800000 || v.shell !== SHELL) location.reload(); }).catch(function () {});
+});
+</script>
 </body>
 </html>

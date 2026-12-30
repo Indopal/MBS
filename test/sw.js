@@ -1,5 +1,5 @@
 // يخزّن ملفات التطبيق والمكتبات (الخط والأيقونات والباركود والفواتير) ليفتح بسرعة وبدون اتصال. البيانات لا تمر من هنا.
-var C = 'mbs-test-v4', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.png'];
+var C = 'mbs-test-v5', FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png?v=95a91c0289', 'icons/icon-512.png?v=627f86d0f8', 'icons/maskable-512.png?v=df03972669', 'icons/apple-touch-icon.png?v=a90cf210f5', 'icons/logo.png'];
 // مكتبات خارجية بأرقام إصدار ثابتة. تُحفظ مرة واحدة ويتشاركها التطبيقان، وتعذر تنزيلها لا يمنع التثبيت
 var L = 'mbs-libs-v1', LIBS = ['https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js', 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'];
 var LIB_HOST = /^https:\/\/(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
@@ -18,11 +18,14 @@ self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url); if (e.request.method === 'GET' && LIB_HOST.test(u.href)) { e.respondWith(lib(u.href).catch(function () { return fetch(e.request); })); return; }
   if (u.origin !== location.origin) return;
+  if (/\/version\.json$/.test(u.pathname)) return;
+  // ملف التعريف (الاسم والأيقونة) من الشبكة أولًا، حتى يرى الهاتف الأيقونة الجديدة من أول فتح
+  if (/\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (r) { if (r.ok) { var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); } return r; }).catch(function () { return caches.match(e.request); })); return; }
   // الصفحة نفسها تُسأل عنها دائمًا، وإلا بقيت النسخة القديمة 10 دقائق بعد كل تحديث
   var nav = e.request.mode === 'navigate', net = (nav ? fetch(e.request.url, { cache: 'no-cache' }).then(function (r) { return r.redirected ? Response.redirect(r.url) : r; }) : fetch(e.request)).then(function (r) { if (!r.ok) return r; var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); return r; });
   // اتصال ضعيف: لا ننتظر الصفحة أكثر من 3.5 ثانية، ونفتح النسخة المحفوظة
   var slow = nav ? new Promise(function (ok) { setTimeout(function () { caches.open(C).then(function (c) { return c.match(e.request).then(function (m) { return m || c.match('index.html'); }); }).then(function (m) { if (m) ok(m); }); }, 3500); }) : null;
-  // الأيقونات وملف التعريف من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية
+  // الأيقونات من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية. رابط كل أيقونة يحمل بصمتها فيتغير معها
   if (!nav) { net.catch(function () {}); e.respondWith(caches.open(C).then(function (c) { return c.match(e.request); }).then(function (m) { return m || net; })); return; }
   e.respondWith((slow ? Promise.race([net, slow]) : net).catch(function () { return caches.match(e.request).then(function (m) { return m || caches.match('index.html'); }); }));
 });
@@ -50,7 +53,7 @@ self.addEventListener('push', function (e) {
   var d = null; try { d = e.data && e.data.json().notification; } catch (x) {}
   e.waitUntil((d && d.title ? Promise.resolve([{ id: d.tag, title: d.title, body: d.body }]) : pushList()).then(function (l) {
     if (!l.length) l = [{ id: 'new', title: 'MBS', body: 'لديك إشعار جديد في المنظومة' }];
-    return Promise.all(l.map(function (x) { return self.registration.showNotification(x.title, { body: x.body, tag: x.id, icon: 'icons/icon-192.png', dir: 'rtl', lang: 'ar' }); })).then(function () {
+    return Promise.all(l.map(function (x) { return self.registration.showNotification(x.title, { body: x.body, tag: x.id, icon: 'icons/icon-192.png?v=95a91c0289', dir: 'rtl', lang: 'ar' }); })).then(function () {
       got(); if (self.navigator.setAppBadge) self.navigator.setAppBadge(l.length).catch(function () {});
       return mine().then(function (cs) { cs.forEach(function (c) { c.postMessage({ mbs: 'new' }); }); }).catch(function () {});
     });
