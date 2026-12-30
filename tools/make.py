@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """يبني تطبيقين من قالب واحد: الحقيقي في الجذر، والتجريبي في test/.
 الروابط في tools/apps.json. الاستعمال: python3 tools/make.py لكليهما، أو python3 tools/make.py test لتجربة التعديل في التطبيق التجريبي وحده."""
-import json, pathlib, shutil, sys
+import hashlib, json, pathlib, re, shutil, sys
 from PIL import Image
 R = pathlib.Path(__file__).resolve().parent.parent
 apps = json.loads((R / 'tools' / 'apps.json').read_text())
@@ -63,6 +63,13 @@ $('bBack').addEventListener('click', function () { setTimeout(function () { open
 """
    + "// صفحة التجار تظهر في بابها فقط حين تكون مفتوحة\nrpc({ fn: 'doors' })" + JOIN['__JOINJS__'].split("rpc({ fn: 'doors' })")[1],
 }
+def digest(*parts): return hashlib.sha256(b''.join(p if isinstance(p, bytes) else p.encode() for p in parts)).hexdigest()[:10]
+ICONS = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png']
+def stamp(text, out):
+    """رابط كل أيقونة يحمل بصمة ملفها، وإلا لم ينتبه الهاتف إلى أنها تغيرت"""
+    for n in ICONS: text = re.sub(re.escape(n) + r'(\?v=[0-9a-f]+)?', n + '?v=' + digest((out / n).read_bytes()), text)
+    return text
+def version(out, shell): (out / 'version.json').write_text(json.dumps({'shell': shell}) + '\n')
 for a in apps:
     if len(sys.argv) > 1 and a['dir'] not in sys.argv[1:]: continue
     out = R / a['dir']; (out / 'icons').mkdir(parents=True, exist_ok=True)
@@ -74,15 +81,27 @@ for a in apps:
     html = (page.replace('__API__', a['api']).replace('__NS__', a['ns']).replace('__TITLE__', a['title'])
             .replace('__SHORT__', a['short']).replace('__H1__', a['title'])
             .replace('__BANNER__', '<p style="background:#ea580c;color:#fff;border-radius:10px;padding:6px 12px;margin:10px auto 0;font-size:12px;max-width:400px">نسخة تجربة — ما تدخله هنا لا يؤثر على المنظومة الحقيقية</p>' if t else ''))
-    (out / 'index.html').write_text(html, encoding='utf-8')
-    (out / 'sw.js').write_text(sw.replace('__CACHE__', a['cache']).replace('__API__', a['api']).replace('__NS__', a['ns']), encoding='utf-8')
     man = {"name": a['title'], "short_name": a['short'], "description": "منظومة الأعمال المتعددة — PT. Indo Pal Exchange", "lang": "ar", "dir": "rtl",
            "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
            "background_color": "#1e3a5f", "theme_color": "#1e3a5f",
            "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                      {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
-    (out / 'manifest.webmanifest').write_text(json.dumps(man, ensure_ascii=False, indent=2), encoding='utf-8')
     icon(192, 'icon', t).save(out / 'icons/icon-192.png'); icon(512, 'icon', t).save(out / 'icons/icon-512.png')
     icon(512, 'maskable', t).save(out / 'icons/maskable-512.png'); icon(180, 'icon', t).save(out / 'icons/apple-touch-icon.png')
     logo.resize((256, 256), Image.LANCZOS).save(out / 'icons/logo.png')
+    man = stamp(json.dumps(man, ensure_ascii=False, indent=2), out)
+    html = stamp(html, out)
+    worker = stamp(sw.replace('__CACHE__', a['cache']).replace('__API__', a['api']).replace('__NS__', a['ns']), out)
+    shell = digest(html, worker, man)
+    (out / 'index.html').write_text(html.replace('__SHELL__', shell), encoding='utf-8')
+    (out / 'sw.js').write_text(worker, encoding='utf-8')
+    (out / 'manifest.webmanifest').write_text(man, encoding='utf-8')
+    version(out, shell)
     print('built', a['dir'] or '/', a['api'][-14:])
+# «أعمالي»: صفحتها تُكتب يدويًا، ونضيف لها بصمة الأيقونات ورقم الغلاف
+if len(sys.argv) == 1 or 'amali' in sys.argv[1:]:
+    out = R / 'amali'; man = stamp((out / 'manifest.webmanifest').read_text(encoding='utf-8'), out)
+    html = re.sub(r"var SHELL = '[^']*'", "var SHELL = '__SHELL__'", stamp((out / 'index.html').read_text(encoding='utf-8'), out))
+    shell = digest(html, man)
+    (out / 'manifest.webmanifest').write_text(man, encoding='utf-8'); (out / 'index.html').write_text(html.replace('__SHELL__', shell), encoding='utf-8'); version(out, shell)
+    print('built amali')

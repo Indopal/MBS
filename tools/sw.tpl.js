@@ -18,11 +18,14 @@ self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url); if (e.request.method === 'GET' && LIB_HOST.test(u.href)) { e.respondWith(lib(u.href).catch(function () { return fetch(e.request); })); return; }
   if (u.origin !== location.origin) return;
+  if (/\/version\.json$/.test(u.pathname)) return;
+  // ملف التعريف (الاسم والأيقونة) من الشبكة أولًا، حتى يرى الهاتف الأيقونة الجديدة من أول فتح
+  if (/\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (r) { if (r.ok) { var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); } return r; }).catch(function () { return caches.match(e.request); })); return; }
   // الصفحة نفسها تُسأل عنها دائمًا، وإلا بقيت النسخة القديمة 10 دقائق بعد كل تحديث
   var nav = e.request.mode === 'navigate', net = (nav ? fetch(e.request.url, { cache: 'no-cache' }).then(function (r) { return r.redirected ? Response.redirect(r.url) : r; }) : fetch(e.request)).then(function (r) { if (!r.ok) return r; var cp = r.clone(); caches.open(C).then(function (c) { c.put(e.request, cp); }); return r; });
   // اتصال ضعيف: لا ننتظر الصفحة أكثر من 3.5 ثانية، ونفتح النسخة المحفوظة
   var slow = nav ? new Promise(function (ok) { setTimeout(function () { caches.open(C).then(function (c) { return c.match(e.request).then(function (m) { return m || c.match('index.html'); }); }).then(function (m) { if (m) ok(m); }); }, 3500); }) : null;
-  // الأيقونات وملف التعريف من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية
+  // الأيقونات من النسخة المحفوظة فورًا، وتُحدَّث في الخلفية. رابط كل أيقونة يحمل بصمتها فيتغير معها
   if (!nav) { net.catch(function () {}); e.respondWith(caches.open(C).then(function (c) { return c.match(e.request); }).then(function (m) { return m || net; })); return; }
   e.respondWith((slow ? Promise.race([net, slow]) : net).catch(function () { return caches.match(e.request).then(function (m) { return m || caches.match('index.html'); }); }));
 });
