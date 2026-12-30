@@ -17,7 +17,19 @@
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbx_vK4z-38TkD5b-ex0Rg8vTvU6ndPPMzL2iIyGMNTKt5znTP15Z_zETBy1M646VcTlIg/exec" title="أعمالي" allow="clipboard-write"></iframe>
 <script>
-var SHELL = 'd844b44b59';
+// دخول «أعمالي» يُحفظ هنا على رابط التطبيق، لأن Safari يمسح تخزين الإطار المضمّن عند الإغلاق.
+// لا نجيب إلا صفحة Google التي داخل إطارنا، ولا يوضع الرمز في أي رابط.
+var frame = document.querySelector('iframe');
+window.addEventListener('message', function (e) {
+  if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+  var w = e.source; while (w && w !== frame.contentWindow && w !== w.parent) w = w.parent;
+  if (w !== frame.contentWindow) return;
+  try {
+    if (e.data.amali === 'ready') e.source.postMessage({ amali: 'token', token: localStorage.getItem('amali_t') || '' }, e.origin);
+    else if (e.data.amali === 'set') e.data.token ? localStorage.setItem('amali_t', String(e.data.token)) : localStorage.removeItem('amali_t');
+  } catch (err) {}
+});
+var SHELL = 'b9b44764c2';
 // تطبيق مثبَّت يبقى في ذاكرة الهاتف أيامًا: عند الرجوع إليه نأخذ الأحدث من الرابط نفسه دون إعادة تثبيت.
 // غلاف جديد: بعد 5 دقائق غياب. ومحتوى أعمالي نفسه: بعد 30 دقيقة غياب. ولا نعيد التحميل إلا والاتصال يعمل.
 var away = 0;
