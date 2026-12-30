@@ -35,7 +35,7 @@ button:disabled{opacity:.6}#msg{min-height:22px;margin-top:12px;text-align:cente
 <script>
 // هذا غلاف التطبيق: فيه الدخول فقط. الشاشات تأتي من البرنامج بعد الدخول وتُحفظ على الجهاز، فتفتح دون اتصال. ولا بيانات هنا.
 var API = 'https://script.google.com/macros/s/AKfycbx_vK4z-38TkD5b-ex0Rg8vTvU6ndPPMzL2iIyGMNTKt5znTP15Z_zETBy1M646VcTlIg/exec';
-var SHELL = '5abca598dc';
+var SHELL = 'b569d7b508';
 var setup = false;
 function $(i) { return document.getElementById(i); }
 function rpc(fn, args) {
@@ -43,7 +43,7 @@ function rpc(fn, args) {
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 // ما يُضاف إلى الشاشات حين تعمل داخل التطبيق: النداء للخادم، وأخذ التحديث
-function runtime(API, SHELL) {
+function runtime(API, SHELL, UIV) {
   window.AMALI_SHELL = 1;
   function mk(h) {
     return new Proxy({}, { get: function (_, n) {
@@ -58,15 +58,39 @@ function runtime(API, SHELL) {
   window.google = { script: { run: mk({}) } };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   // تطبيق مثبَّت يبقى في ذاكرة الهاتف أيامًا: عند الرجوع إليه نأخذ الأحدث دون إعادة تثبيت، ما لم تكن نافذة مفتوحة
+  // شاشات أحدث على الخادم: تُنزَّل وتظهر في الحال، لا في الفتحة التالية، ما لم تكن نافذة مفتوحة أو حقل يُكتب فيه
+  var busy = 0;
+  function post(fn, args) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow' }).then(function (r) { return r.json(); }); }
+  function apply() {
+    var a = document.activeElement;
+    if (document.querySelector('dialog[open]') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return setTimeout(apply, 3000);
+    location.reload();
+  }
+  function fresh() {
+    var tok = localStorage.getItem('amali_t');
+    if (!tok || busy || navigator.onLine === false) return;
+    busy = 1;
+    post('ping', []).then(function (p) {
+      if (!p || !p.data || p.data.version === UIV) { busy = 0; return; }
+      return post('appUi', [tok]).then(function (r) {
+        busy = 0;
+        if (!r.success || r.data.version === UIV) return;
+        localStorage.setItem('amali_ui', JSON.stringify(r.data)); apply();
+      });
+    }).catch(function () { busy = 0; });
+  }
+  setTimeout(fresh, 1500);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#reload')) fresh(); }, true);
   var away = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') { away = Date.now(); return; }
+    fresh();
     var gone = away ? Date.now() - away : 0; if (gone < 300000) return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) { if ((gone >= 1800000 || v.shell !== SHELL) && !document.querySelector('dialog[open]')) location.reload(); }).catch(function () {});
   });
 }
-function render(html) {
-  var add = '<script>(' + runtime.toString() + ')(' + JSON.stringify(API) + ',' + JSON.stringify(SHELL) + ')<\/script>';
+function render(html, ver) {
+  var add = '<script>(' + runtime.toString() + ')(' + JSON.stringify(API) + ',' + JSON.stringify(SHELL) + ',' + JSON.stringify(ver) + ')<\/script>';
   html = html.replace(/<head>/i, function (h) { return h + '\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=79c6a7ed1a">\n<style>body{padding-top:env(safe-area-inset-top)}</style>\n' + add; });
   document.open(); document.write(html); document.close();
 }
@@ -78,7 +102,7 @@ function open_(tok) {
   $('lf').hidden = true; $('load').hidden = false; $('msg').textContent = '';
   rpc('appUi', [tok]).then(function (r) {
     if (!r.success) { if (r.auth) localStorage.removeItem('amali_t'); return showLogin(r.message); }
-    keepUi(r.data); render(r.data.html);
+    keepUi(r.data); render(r.data.html, r.data.version);
   }, function () { showLogin(netMsg()); });
 }
 $('lf').addEventListener('submit', function (e) {
@@ -97,10 +121,9 @@ $('lf').addEventListener('submit', function (e) {
   var tok = localStorage.getItem('amali_t'), ui = savedUi();
   if (!tok) { localStorage.removeItem('amali_ui'); return showLogin(''); }
   if (!ui || !ui.html) return open_(tok);
-  // تُفتح الشاشات المحفوظة فورًا، ويُنزَّل الأحدث في الخلفية للمرة القادمة
-  rpc('ping').then(function (p) { if (p && p.data && p.data.version !== ui.version) return rpc('appUi', [tok]).then(function (r) { if (r.success) keepUi(r.data); }); }).catch(function () {});
+  // تُفتح الشاشات المحفوظة فورًا، ثم يُسأل الخادم عن الأحدث من داخلها
   // الكتابة فوق الصفحة لا تصح قبل اكتمال قراءتها
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { render(ui.html); }, 0); }); else render(ui.html);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { render(ui.html, ui.version); }, 0); }); else render(ui.html, ui.version);
 })();
 </script>
 </body>
