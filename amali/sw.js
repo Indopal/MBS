@@ -27,3 +27,18 @@ self.addEventListener('fetch', function (e) {
   var slow = new Promise(function (ok) { setTimeout(function () { saved().then(function (m) { if (m) ok(m); }); }, 3500); });
   e.respondWith(Promise.race([net, slow]).catch(function () { return saved(); }));
 });
+// الإشعارات: يصل النص مشفّرًا لهذا الجهاز وحده
+self.addEventListener('push', function (e) {
+  var d = null; try { d = e.data.json().notification; } catch (x) {}
+  d = d && d.title ? d : { title: 'أعمالي', body: 'لديك إشعار جديد', tag: 'new' };
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, tag: d.tag, icon: 'icons/icon-192.png?v=bb7fa0ea32', dir: 'rtl', lang: 'ar' }).then(function () { return tell('new'); }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (cs) {
+    var c = cs.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0; })[0];
+    if (!c) return self.clients.openWindow('./#bell');
+    c.postMessage({ amali: 'bell' }); return c.focus();
+  }));
+});
+function tell(m) { return self.clients.matchAll({ type: 'window' }).then(function (cs) { cs.forEach(function (c) { if (c.url.indexOf(self.registration.scope) === 0) c.postMessage({ amali: m }); }); }); }
