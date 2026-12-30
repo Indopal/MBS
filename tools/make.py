@@ -102,6 +102,7 @@ for a in apps:
 if len(sys.argv) == 1 or 'amali' in sys.argv[1:]:
     out = R / 'amali'; man = stamp((out / 'manifest.webmanifest').read_text(encoding='utf-8'), out)
     html = re.sub(r"var SHELL = '[^']*'", "var SHELL = '__SHELL__'", stamp((out / 'index.html').read_text(encoding='utf-8'), out))
-    shell = digest(html, man)
+    worker = stamp((out / 'sw.js').read_text(encoding='utf-8'), out); (out / 'sw.js').write_text(worker, encoding='utf-8')
+    shell = digest(html, man, worker)
     (out / 'manifest.webmanifest').write_text(man, encoding='utf-8'); (out / 'index.html').write_text(html.replace('__SHELL__', shell), encoding='utf-8'); version(out, shell)
     print('built amali')
