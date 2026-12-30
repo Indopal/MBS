@@ -63,7 +63,7 @@ $('bBack').addEventListener('click', function () { setTimeout(function () { open
 """
    + "// صفحة التجار تظهر في بابها فقط حين تكون مفتوحة\nrpc({ fn: 'doors' })" + JOIN['__JOINJS__'].split("rpc({ fn: 'doors' })")[1],
 }
-# «نسيت الرقم السري»: في التطبيق التجريبي وحده حتى ينتقل إلى الملف الرسمي (الخادم الرسمي لا يعرفه بعد)
+# «نسيت الرقم السري»: في التطبيقين منذ انتقل إلى الملف الرسمي مع الإصدار 4
 def forgot(page):
     js = r"""function forgotShow(on) { $('fForgot').style.display = on ? 'block' : 'none'; $('fLogin').style.display = on ? 'none' : 'block'; }
 function forgotAsk() {
@@ -111,7 +111,7 @@ for a in apps:
     for k, v in DOORS.items(): page = page.replace(k, v)
     for a_, b_ in [('</style>', DOORS_CSS + '</style>'), ('post(bodyFor(k, a)).then(', "if (k === 'authLogout') { var again = function () { location.reload(); }; post(bodyFor(k, a)).then(again, again); return; } post(bodyFor(k, a)).then(")]:
         assert a_ in page, a_; page = page.replace(a_, b_, 1)
-    if t: page = forgot(page)
+    page = forgot(page)
     html = (page.replace('__API__', a['api']).replace('__NS__', a['ns']).replace('__TITLE__', a['title'])
             .replace('__SHORT__', a['short']).replace('__H1__', a['title'])
             .replace('__BANNER__', '<p style="background:#ea580c;color:#fff;border-radius:10px;padding:6px 12px;margin:10px auto 0;font-size:12px;max-width:400px">نسخة تجربة — ما تدخله هنا لا يؤثر على المنظومة الحقيقية</p>' if t else ''))
