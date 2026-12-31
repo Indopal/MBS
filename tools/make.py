@@ -102,6 +102,9 @@ def stamp(text, out):
     """رابط كل أيقونة يحمل بصمة ملفها، وإلا لم ينتبه الهاتف إلى أنها تغيرت"""
     for n in ICONS: text = re.sub(re.escape(n) + r'(\?v=[0-9a-f]+)?', n + '?v=' + digest((out / n).read_bytes()), text)
     return text
+OWN_LIBS = 'LIBS = [%s];' % ', '.join("'https://indopal.github.io/MBS/libs/%s'" % f for f in (
+    'tajawal/tajawal.css', 'font-awesome-6.4.0/css/all.min.css', 'jsbarcode-3.11.5/JsBarcode.all.min.js', 'html5-qrcode-2.3.8/html5-qrcode.min.js',
+    'chartjs-4.4.1/chart.umd.js', 'html2canvas-1.4.1/html2canvas.min.js', 'jspdf-2.5.1/jspdf.umd.min.js', 'qrcode-generator-1.4.4/qrcode.js'))
 def version(out, shell): (out / 'version.json').write_text(json.dumps({'shell': shell}) + '\n')
 for a in apps:
     if len(sys.argv) > 1 and a['dir'] not in sys.argv[1:]: continue
@@ -126,6 +129,10 @@ for a in apps:
     man = stamp(json.dumps(man, ensure_ascii=False, indent=2), out)
     html = stamp(html, out)
     worker = stamp(sw.replace('__CACHE__', a['cache']).replace('__API__', a['api']).replace('__NS__', a['ns']), out)
+    if a.get('ownLibs'):  # المكتبات من موقعنا (libs/) بدل المواقع الخارجية
+        worker, n1 = re.subn(r'LIBS = \[[^\]]*\];', lambda m: OWN_LIBS, worker)
+        worker, n2 = re.subn(r'unpkg\\\.com\)\\//;', lambda m: r'unpkg\.com)\/|^https:\/\/indopal\.github\.io\/MBS\/libs\//;', worker)
+        assert n1 == 1 and n2 == 1, (n1, n2)
     shell = digest(html, worker, man)
     (out / 'index.html').write_text(html.replace('__SHELL__', shell), encoding='utf-8')
     (out / 'sw.js').write_text(worker, encoding='utf-8')
