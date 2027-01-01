@@ -227,15 +227,31 @@ document.addEventListener('visibilitychange', function () {
     if (v && v.shell && v.shell !== MBS_SHELL && !typed && $('box') && $('box').style.display !== 'none') location.reload();
   }).catch(function () {});
 });
+// فتح المنظومة مرة واحدة: نسأل عن رقم الإصدار (رد صغير) قبل العرض. إن وُجد أحدث نزّلناه ثم عرضناه مباشرة،
+// فلا تُفتح النسخة المحفوظة ثم يُعاد تحميلها. والاتصال الضعيف لا ينتظر: بعد المهلة تُفتح المحفوظة.
+function openSaved(tok, ui) {
+  var uv = localStorage.getItem('mbs_uiv') || '', done = false, t = null;
+  function show(html, ver) { if (done) return; done = true; clearTimeout(t); render(html, ver); }
+  function saved() { show(ui, uv); }
+  loading();
+  if (navigator.onLine === false) return saved();
+  t = setTimeout(saved, 2500);
+  rpc({ fn: 'ping' }).then(function (p) {
+    var d = p && p.data;
+    if (done || !d || !d.build || (uv && !mbsNewer(d.version + '.' + d.build, uv))) return saved();
+    clearTimeout(t); t = setTimeout(saved, 12000); loading('جارٍ تنزيل التحديث…');
+    return fetchUi(tok).then(function (r) {
+      if (r && r.auth) { if (done) return; done = true; clearTimeout(t); localStorage.removeItem('mbs_tok'); localStorage.removeItem('mbs_ui'); showLogin(r.message); return; }
+      if (!r || !r.success || !r.data || !r.data.html || mbsNewer(uv, r.data.version)) return saved();
+      try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {}
+      show(r.data.html, r.data.version);
+    });
+  }).catch(saved);
+}
 (function start() {
   var tok = localStorage.getItem('mbs_tok'), ui = localStorage.getItem('mbs_ui');
   if (!tok) { localStorage.removeItem('mbs_ui'); showLogin(''); return; }
-  if (ui) {
-    // فتح سريع من النسخة المحفوظة، وتحديثها في الخلفية للمرة القادمة
-    var uv = localStorage.getItem('mbs_uiv') || '';
-    rpc({ fn: 'ping' }).then(function (p) { var d = p && p.data; return uv && d && d.build && !mbsNewer(d.version + '.' + d.build, uv) ? null : fetchUi(tok); }).then(function (r) { if (r && r.success && r.data.html && !mbsNewer(uv, r.data.version)) { try { localStorage.setItem('mbs_ui', r.data.html); localStorage.setItem('mbs_uiv', r.data.version || ''); } catch (e) {} } else if (r && r.auth) { localStorage.removeItem('mbs_ui'); } }, function () {});
-    loading(); render(ui, uv); return;
-  }
+  if (ui) return openSaved(tok, ui);
   afterToken(tok);
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update().catch(function () {}); }, function () {});
